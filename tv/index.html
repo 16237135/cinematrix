@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-base="../">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>光影矩阵 CINEMATRIX · 影视下载</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#100E0B; --surface:#191510; --surface2:#211B15;
+  --ink:#F4F0E6; --dim:#A79C8C; --faint:#6E6456;
+  --key:#E9A13B; --key2:#C9812A; --line:rgba(244,240,230,.10);
+  --r:3px;
+}
+html,body{background:var(--bg);color:var(--ink);
+  font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+::selection{background:var(--key);color:#14100A}
+
+/* ── 顶栏 ── */
+.head{position:fixed;inset:0 0 auto;z-index:60;height:74px;padding:0;
+  background:linear-gradient(180deg,rgba(16,14,11,.96),rgba(16,14,11,.72));
+  backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.head-in{width:min(1280px,calc(100% - 72px));height:100%;margin:0 auto;display:flex;align-items:center;gap:40px}
+.brand{display:flex;align-items:baseline;gap:10px;flex:none}
+.brand b{font-size:23px;font-weight:900;letter-spacing:.06em}
+.brand span{font-size:10px;letter-spacing:.34em;color:var(--faint)}
+.nav{display:flex;gap:28px;align-items:center}
+.nav button{font-size:14.5px;color:var(--dim);padding:6px 0;position:relative;transition:.2s;white-space:nowrap}
+.nav button:hover{color:var(--ink)}
+.nav button.on{color:var(--ink);font-weight:700}
+.nav button.on::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;
+  background:var(--key);border-radius:2px}
+.head .grow{flex:1}
+.search{display:flex;align-items:center;gap:8px;width:240px;height:36px;padding:0 12px;
+  border:1px solid var(--line);border-radius:var(--r);background:rgba(255,255,255,.03)}
+.search svg{width:15px;height:15px;fill:var(--faint);flex:none}
+.search input{flex:1;background:none;border:0;outline:none;color:var(--ink);font-size:13.5px}
+.search input::placeholder{color:var(--faint)}
+.sync{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim);flex:none}
+.sync i{width:6px;height:6px;border-radius:50%;background:#7BB26B;box-shadow:0 0 0 3px rgba(123,178,107,.16)}
+
+/* ── 版心 ── */
+.wrap{width:min(1280px,calc(100% - 72px));margin:0 auto;padding:98px 0 90px}
+
+/* ── 首屏 ── */
+.hero{display:grid;grid-template-columns:1fr 420px;gap:56px;align-items:center;position:relative;
+  min-height:calc(100vh - 150px);padding:0 0 20px}
+.hero::before{content:"";position:absolute;left:-240px;top:-160px;width:760px;height:760px;
+  background:radial-gradient(circle,rgba(233,161,59,.16),transparent 62%);pointer-events:none}
+.kicker{display:flex;align-items:center;gap:12px;font-size:12.5px;letter-spacing:.18em;
+  color:var(--key);margin-bottom:20px}
+.kicker s{width:44px;height:1px;background:var(--key);opacity:.7;flex:none;text-decoration:none}
+.hero h1{font-size:104px;font-weight:900;line-height:.98;letter-spacing:-.03em}
+.hero .en{font-size:13px;letter-spacing:.36em;color:var(--faint);margin-top:16px}
+.hero .meta{font-size:14.5px;color:var(--dim);margin-top:18px;letter-spacing:.02em}
+.hero .lead{font-size:15px;line-height:1.98;color:#C9BEAC;margin-top:24px;max-width:33em}
+.hero-cta{display:flex;align-items:center;justify-content:space-between;gap:28px;
+  margin-top:38px;padding-top:26px;border-top:1px solid var(--line)}
+.score{display:flex;align-items:baseline;gap:8px}
+.score b{font-size:46px;font-weight:900;color:var(--key);line-height:1;letter-spacing:-.02em}
+.score em{font-style:normal;font-size:11.5px;color:var(--faint);letter-spacing:.18em}
+.btn{display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 26px;border-radius:var(--r);
+  font-size:15px;font-weight:700;transition:.18s}
+.btn.primary{background:var(--key);color:#17110A}
+.btn.primary:hover{background:#F2B355;transform:translateY(-1px)}
+.btn.ghost{border:1px solid rgba(244,240,230,.22);color:var(--ink)}
+.btn.ghost:hover{border-color:var(--key);color:var(--key)}
+.hero-cta .btn{height:50px;padding:0 30px;flex:none}
+.hero-art{position:relative}
+.hero-art img{width:420px;height:560px;object-fit:cover;border-radius:var(--r);
+  box-shadow:0 0 0 1px rgba(244,240,230,.10),0 40px 90px -30px rgba(0,0,0,.9)}
+.m-ov{display:none}
+
+/* ── 区块头 ── */
+.cue{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);font-size:11.5px;
+  letter-spacing:.24em;color:var(--faint);display:flex;align-items:center;gap:10px}
+.cue s{width:26px;height:1px;background:rgba(244,240,230,.18);text-decoration:none}
+.sec{margin-top:56px}
+.catblock{margin-top:52px}
+.catblock:first-child{margin-top:56px}
+.catblock .grid{margin-top:24px}
+.sec-head{display:flex;align-items:flex-end;gap:16px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.sec-head h2{font-size:26px;font-weight:800;letter-spacing:-.01em}
+.sec-head p{font-size:12.5px;color:var(--faint);letter-spacing:.04em;padding-bottom:3px}
+.sec-head .more{margin-left:auto;font-size:13px;color:var(--dim);display:flex;align-items:center;gap:6px}
+.sec-head .more:hover{color:var(--key)}
+
+/* ── 网格 ── */
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:26px 20px;margin-top:26px}
+.load-more{display:flex;justify-content:center;margin-top:34px}
+.load-more button{height:44px;padding:0 30px;border:1px solid var(--line);border-radius:var(--r);
+  font-size:13.5px;color:var(--dim);letter-spacing:.06em;background:rgba(255,255,255,.02);
+  transition:.18s}
+.load-more button:hover{color:var(--key);border-color:rgba(233,161,59,.5)}
+.load-more.off{display:none}
+.card{position:relative;cursor:pointer}
+.card .pic{position:relative;overflow:hidden;border-radius:var(--r);background:var(--surface)}
+.card .pic img{width:100%;aspect-ratio:2/3;object-fit:cover;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.card:hover .pic img{transform:scale(1.045)}
+.card .pic::after{content:"";position:absolute;inset:0;border-radius:var(--r);
+  box-shadow:inset 0 0 0 1px rgba(244,240,230,.08);pointer-events:none}
+.card .sc{position:absolute;right:8px;top:8px;z-index:2;font-size:12px;font-weight:800;
+  background:rgba(16,14,11,.82);color:var(--key);padding:3px 7px;border-radius:2px;
+  backdrop-filter:blur(6px)}
+.card .no{position:absolute;left:8px;top:6px;z-index:2;font-size:12px;font-weight:800;
+  color:rgba(244,240,230,.55);letter-spacing:.1em}
+.card h3{font-size:15px;font-weight:700;margin-top:12px;letter-spacing:.01em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card p{font-size:12px;color:var(--faint);margin-top:5px;letter-spacing:.02em}
+.card .dl{display:flex;gap:6px;margin-top:9px;opacity:0;transform:translateY(4px);transition:.25s}
+.card:hover .dl{opacity:1;transform:none}
+.card .dl b{font-size:11px;font-weight:600;color:var(--dim);border:1px solid var(--line);
+  padding:3px 7px;border-radius:2px}
+
+/* ── 主栏 + 侧栏 ── */
+.split{display:grid;grid-template-columns:1fr 356px;gap:52px;margin-top:64px;align-items:start}
+.rows{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:26px 86px 1fr 66px 90px;gap:22px;align-items:center;
+  padding:15px 0;border-bottom:1px solid var(--line);cursor:pointer;transition:.18s}
+.row:hover{background:rgba(233,161,59,.05)}
+.row .idx{font-size:12px;color:var(--faint);font-weight:700}
+.row .thumb{width:86px;height:118px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px rgba(244,240,230,.07)}
+.row h4{font-size:16px;font-weight:700}
+.row h4 small{display:block;font-size:12px;font-weight:400;color:var(--faint);margin-top:5px;letter-spacing:.03em}
+.row .sn{font-size:19px;font-weight:900;color:var(--key);text-align:right}
+.row .go{font-size:12.5px;color:var(--dim);text-align:right}
+.row:hover .go{color:var(--key)}
+
+.rail{position:sticky;top:98px}
+.rail-box{border:1px solid var(--line);border-radius:var(--r);padding:22px;background:
+  linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0))}
+.rail-box h3{font-size:15px;font-weight:800;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+.rail-box h3 s{width:5px;height:14px;background:var(--key);border-radius:1px;text-decoration:none}
+.rank{margin-top:16px;display:flex;flex-direction:column;gap:13px}
+.rank div{display:grid;grid-template-columns:18px 1fr auto;gap:10px;font-size:13px;align-items:baseline}
+.rank i{font-style:normal;color:var(--faint);font-size:11.5px;font-weight:700}
+.rank b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank span{color:var(--key);font-weight:800;font-size:12.5px}
+.rail-note{margin-top:18px;border:1px solid var(--line);border-radius:var(--r);padding:22px;
+  font-size:12.5px;line-height:1.95;color:var(--dim);background:var(--surface)}
+.rail-note b{display:block;color:var(--ink);font-size:13px;margin-bottom:9px;letter-spacing:.02em}
+.rail-note u{text-decoration:none;color:var(--key)}
+
+/* ── 详情页 ── */
+.detail{display:none}
+.detail.on{display:block}
+.d-hero{position:relative;margin-top:-98px;padding-top:98px;overflow:hidden}
+.d-bg{position:absolute;inset:0;z-index:0;opacity:.34;
+  background-size:cover;background-position:50% 22%;filter:blur(2px) saturate(.9)}
+.d-bg::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(16,14,11,.72),var(--bg) 82%),
+             linear-gradient(90deg,rgba(16,14,11,.96),rgba(16,14,11,.25))}
+.d-in{position:relative;z-index:1;display:grid;grid-template-columns:330px 1fr;gap:56px;padding:26px 0 34px}
+.d-poster img{width:330px;height:495px;object-fit:cover;border-radius:var(--r);
+  box-shadow:0 0 0 1px rgba(244,240,230,.12),0 40px 80px -30px #000}
+.d-poster .qk{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.d-poster .qk span{font-size:12.5px;color:var(--dim);display:flex;justify-content:space-between;
+  border-bottom:1px dashed var(--line);padding-bottom:7px}
+.d-poster .qk span b{color:var(--ink);font-weight:600}
+.d-title .d-topline{display:flex;align-items:center;gap:14px;margin-top:16px;flex-wrap:wrap}
+.d-title .d-topline .meta{margin-top:0}
+/* 豆瓣电影 LOGO：绿色方块徽标，点开豆瓣条目 */
+.ddou{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:3px;
+  background:#2E963D;color:#fff;font-size:11px;font-weight:800;letter-spacing:.04em;text-decoration:none;
+  transition:.18s;flex:none}
+.ddou b{font-weight:800;letter-spacing:.08em}
+.ddou:hover{background:#37AD48;transform:translateY(-1px)}
+.ddou svg{opacity:.95}
+.d-title h1{font-size:clamp(32px,3.4vw,56px);font-weight:900;letter-spacing:-.02em;line-height:1.12;
+  word-break:break-word}
+.d-title .en{font-size:11.5px;letter-spacing:.2em;color:var(--faint);margin-top:10px}
+.d-title .meta{font-size:13.5px;color:var(--dim);margin-top:12px}
+.d-score{display:flex;align-items:center;gap:26px;margin-top:20px;padding:16px 0;max-width:620px;
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.d-score .big{display:flex;align-items:baseline;gap:8px;flex:none;min-width:118px}
+.d-score .big b{font-size:56px;font-weight:900;color:var(--key);line-height:.9}
+.d-score .big em{font-style:normal;font-size:12px;color:var(--faint);letter-spacing:.14em}
+.bars{display:flex;flex-direction:column;gap:9px;flex:1;max-width:232px;padding-left:6px;
+  border-left:1px solid rgba(244,240,230,.07)}
+.bars div{display:flex;align-items:center;gap:9px;font-size:10.5px;color:var(--faint)}
+.bars span{width:7px;text-align:center;flex:none}
+.bars i{height:3px;background:var(--key);border-radius:2px;opacity:.9;flex:none}
+.bars em{flex:1;height:3px;background:rgba(244,240,230,.09);border-radius:2px}
+.d-score .who{margin-left:4px;text-align:left;font-size:12.5px;color:var(--dim);line-height:1.8}
+.d-score .who b{display:block;color:var(--ink);font-size:15px;font-weight:700}
+
+/* 网盘卡 + 短评框：同一行、等宽、等距、等高 */
+.drow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+.drow .dl-cards{display:contents}
+.drow.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dl-cards{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:28px}
+.dl-card{border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;
+  background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0));transition:.18s}
+.dl-card:hover{border-color:rgba(233,161,59,.5)}
+.dl-card .top{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:800}
+.dl-card .top s{width:26px;height:26px;border-radius:2px;display:grid;place-items:center;
+  font-size:12px;font-weight:800;text-decoration:none;background:rgba(233,161,59,.16);color:var(--key)}
+.dl-card .spec{font-size:12.5px;color:var(--dim);margin-top:12px;line-height:1.8}
+.dl-card .foot{display:flex;align-items:center;gap:10px;margin-top:16px}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;letter-spacing:.12em;
+  color:var(--ink);background:rgba(244,240,230,.07);padding:8px 12px;border-radius:2px;flex:1}
+.dl-card .open{margin-left:0;width:100%;height:38px;padding:0 20px;border-radius:2px;background:transparent;
+  color:var(--key);border:1px solid rgba(233,161,59,.55);font-size:13.5px;font-weight:800;letter-spacing:.02em}
+.dl-card .open:hover{background:var(--key);color:#17110A;border-color:var(--key)}
+.dl-card .open.off,.dl-card .open:disabled{background:transparent;color:#6F675C;border-color:rgba(244,240,230,.10);cursor:not-allowed}
+.dl-card .open.off:hover{background:transparent;border-color:rgba(244,240,230,.10)}
+.dl-card.off{border-color:rgba(244,240,230,.08)}
+/* 等待弹窗：正在转存中 */
+.pmodal{position:fixed;inset:0;background:rgba(8,6,4,.72);backdrop-filter:blur(3px);display:none;
+  place-items:center;z-index:90}
+.pmodal.on{display:grid}
+.pm-box{width:min(420px,88vw);background:#17130E;border:1px solid rgba(233,161,59,.22);border-radius:4px;
+  padding:30px 30px 24px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+.pm-ring{width:52px;height:52px;margin:0 auto 18px;border-radius:50%;
+  border:3px solid rgba(233,161,59,.18);border-top-color:var(--key);animation:pmspin 1s linear infinite}
+@keyframes pmspin{to{transform:rotate(360deg)}}
+.pm-box h3{font-size:17px;font-weight:800;letter-spacing:.02em}
+.pm-sub{margin-top:9px;font-size:12.5px;color:var(--dim);line-height:1.7}
+.pm-bar{margin:18px 0 12px;height:3px;border-radius:2px;background:rgba(244,240,230,.09);overflow:hidden}
+.pm-bar i{display:block;height:100%;width:38%;background:var(--key);border-radius:2px;animation:pmrun 1.5s ease-in-out infinite}
+@keyframes pmrun{0%{transform:translateX(-100%)}100%{transform:translateX(320%)}}
+.pm-tip{font-size:12px;color:#8C8378}
+.pm-tip b{color:var(--key);font-size:14px;font-variant-numeric:tabular-nums}
+.pm-act{margin-top:18px;display:flex;gap:10px;justify-content:center}
+.pm-act button{height:34px;padding:0 18px;border-radius:2px;font-size:12.5px;font-weight:700;
+  background:rgba(244,240,230,.07);color:#C9C1B6}
+.pm-act .go{background:var(--key);color:#17110A}
+
+.d-body{margin-top:18px;padding-top:26px;border-top:1px solid var(--line);
+  display:grid;grid-template-columns:1fr;gap:52px;align-items:start}
+.d-body.has-rail{grid-template-columns:1fr}
+.d-body h2{font-size:17px;font-weight:800;margin-bottom:14px;letter-spacing:.02em}
+.d-body p{font-size:15.5px;line-height:2.05;color:#C9BEAC;max-width:100%}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.tags b{font-size:12.5px;font-weight:500;color:var(--dim);border:1px solid var(--line);
+  padding:6px 11px;border-radius:2px}
+.credits{margin-top:34px;display:grid;grid-template-columns:repeat(3,1fr);gap:20px;
+  border-top:1px solid var(--line);padding-top:22px}
+.credits span{font-size:12px;color:var(--faint);letter-spacing:.08em;display:block;margin-bottom:7px}
+/* ── 详情页底部两排推荐 ── */
+.d-rec{margin-top:34px;padding-top:26px;border-top:1px solid var(--line)}
+.rec-sec + .rec-sec{margin-top:30px}
+.d-rec h2{font-size:17px;font-weight:800;letter-spacing:.02em;display:flex;align-items:center;gap:9px;margin-bottom:16px}
+.d-rec h2 s{width:5px;height:15px;background:var(--key);border-radius:1px;text-decoration:none}
+.d-rec h2 span{font-size:11.5px;font-weight:500;color:var(--faint);letter-spacing:.06em}
+.rec-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+.rec-card{cursor:pointer}
+.rec-card .pic{position:relative;border-radius:var(--r);overflow:hidden;background:var(--surface);aspect-ratio:2/3}
+.rec-card .pic img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease}
+.rec-card:hover .pic img{transform:scale(1.045)}
+.rec-card .sc{position:absolute;top:8px;right:8px;font-style:normal;font-size:11px;font-weight:800;
+  color:var(--key);background:rgba(16,14,11,.84);padding:3px 7px;border-radius:2px;backdrop-filter:blur(6px)}
+.rec-card .tt{font-size:12.5px;line-height:1.5;margin-top:10px;color:var(--ink);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.credits b{font-size:14px;font-weight:600;color:var(--ink)}
+.quote{margin-top:26px;padding-left:18px;border-left:2px solid var(--key);font-size:14px;
+  line-height:2;color:#C9BEAC}
+.quote span{display:block;font-size:12px;color:var(--faint);margin-top:6px}
+.quote .byline{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:11.5px;
+  letter-spacing:.12em;color:var(--faint);line-height:1}
+.quote .byline em{font-style:normal}
+.quote .byline s{text-decoration:none;color:rgba(244,240,230,.24)}
+.quote .byline b{font-weight:600;font-size:12.5px;letter-spacing:.05em;color:#D9CEBC}
+.quote .byline .qv{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none;
+  box-shadow:inset 0 0 0 1px rgba(244,240,230,.20),0 1px 4px rgba(0,0,0,.45)}
+.rail-box .quote{margin-top:0;font-size:13.5px;line-height:1.95}
+/* 短评框：高度与左侧网盘卡片列等高，正文超出内部滚动，署名常驻底部 */
+#dquoteBox{display:none;flex-direction:column;overflow:hidden;min-height:0}
+#dquoteBox h3{flex:none}
+#dquoteBox .quote{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#dquoteBox .quote .qt{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:rgba(233,161,59,.45) rgba(244,240,230,.05)}
+#dquoteBox .quote .qt::-webkit-scrollbar{width:5px}
+#dquoteBox .quote .qt::-webkit-scrollbar-track{background:rgba(244,240,230,.05);border-radius:3px}
+#dquoteBox .quote .qt::-webkit-scrollbar-thumb{background:rgba(233,161,59,.42);border-radius:3px}
+#dquoteBox .quote .qt::-webkit-scrollbar-thumb:hover{background:rgba(233,161,59,.72)}
+#dquoteBox .quote .byline{flex:none}
+.d-crew{display:flex;align-items:center;gap:30px;padding:24px 0 26px;border-bottom:1px solid var(--line);
+  overflow-x:auto;scrollbar-width:none}
+.d-crew::-webkit-scrollbar{display:none}
+.crew-item{display:flex;align-items:center;gap:11px;flex:none}
+.crew-item img{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;
+  box-shadow:inset 0 0 0 1px rgba(244,240,230,.18),0 6px 16px -8px #000}
+.crew-item .cn{font-size:13.5px;font-weight:600;color:var(--ink);letter-spacing:.02em;white-space:nowrap}
+.crew-item .cr{font-size:11px;color:var(--faint);margin-top:4px;white-space:nowrap;max-width:150px;
+  overflow:hidden;text-overflow:ellipsis}
+.crew-item .tag{display:inline-block;font-size:10px;letter-spacing:.12em;color:var(--key);
+  border:1px solid rgba(233,161,59,.45);border-radius:2px;padding:1px 4px;margin-left:6px;
+  vertical-align:1px;font-weight:500}
+.d-poster{align-self:start}
+.d-title .d-intro{margin-top:24px;padding-top:18px;max-width:660px;border-top:1px solid var(--line)}
+.d-title .d-intro h2{font-size:17px;font-weight:800;margin-bottom:12px;letter-spacing:.02em}
+.d-title .d-intro p{font-size:15px;line-height:1.95;color:#C9BEAC;max-width:100%;overflow-wrap:anywhere}
+/* 简介超出海报底线时自动截断：底部渐隐，避免文字压到演职员区 */
+.d-title .d-intro p.cut{overflow:hidden}
+.dl-note{font-size:13px;line-height:1.9;color:#A79C8C;margin:-6px 0 0}
+.d-body .dl-cards{margin-top:0}
+.dl-cards.single{grid-template-columns:minmax(0,1fr)}
+.hero-quote{margin-top:28px;max-width:33em;font-size:14.5px;line-height:1.95;color:#D5CAB8;
+  font-style:italic;letter-spacing:.01em}
+.hero-quote .byline{display:flex;align-items:center;gap:8px;margin-top:11px;font-style:normal;
+  font-size:11.5px;letter-spacing:.14em;color:var(--faint)}
+.hero-quote .byline em{font-style:normal}
+.hero-quote .byline s{text-decoration:none;color:rgba(244,240,230,.24)}
+.hero-quote .byline b{font-weight:600;font-size:12.5px;letter-spacing:.05em;color:#D9CEBC}
+.hero-quote .byline .qv{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none;
+  box-shadow:inset 0 0 0 1px rgba(244,240,230,.20),0 1px 4px rgba(0,0,0,.45)}
+.av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;
+  border-radius:50%;font-style:normal;font-weight:700;font-size:11px;letter-spacing:0;color:#F7F2E7;
+  background:linear-gradient(145deg,hsl(var(--h) 44% 38%),hsl(calc(var(--h) + 34) 40% 19%));
+  box-shadow:inset 0 0 0 1px rgba(244,240,230,.20),0 1px 4px rgba(0,0,0,.45)}
+
+@media (max-width:1380px){
+  .head-in{gap:26px}
+  .nav{gap:20px}
+  .search{width:196px}
+}
+
+@media (max-width:1099px){
+  body{overflow-x:hidden}
+  .wrap{width:auto;padding:70px 0 80px}
+  .head{height:60px;padding:0 16px}
+  .head-in{width:auto;gap:12px}
+  .brand b{font-size:18px;letter-spacing:.08em}
+  .brand span{display:none}
+  .nav{gap:18px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;flex:1;
+    -webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  .nav button{flex:none;font-size:13px}
+  .nav button.on::after{bottom:-2px}
+  .sync,.search{display:none}
+
+  .hero{display:flex;flex-direction:column;gap:0;padding:0;min-height:0}
+  .hero-art{order:-1}
+  .hero::before{display:none}
+  .hero-art{margin:0}
+  .hero-art img{width:100%;height:74vh;min-height:430px;max-height:620px;object-fit:cover;
+    object-position:50% 26%;border-radius:0;box-shadow:none}
+  .hero-art::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(16,14,11,.12) 0%,rgba(16,14,11,.06) 38%,rgba(16,14,11,.88) 86%,#100E0B 100%)}
+  .m-ov{display:block;position:absolute;left:18px;right:18px;bottom:20px;z-index:3}
+  .m-ov .kicker{font-size:10.5px;letter-spacing:.16em;margin-bottom:10px;color:var(--key)}
+  .m-ov .kicker s{width:26px}
+  .m-ov h1{font-size:48px;line-height:.96;letter-spacing:-.035em;font-weight:900}
+  .m-ov .en{font-size:9.5px;letter-spacing:.28em;margin-top:9px;color:#BEB3A1}
+  .hero-copy{padding:16px 18px 0}
+  .hero-copy .kicker,.hero-copy h1,.hero-copy .en{display:none}
+  .hero-copy .meta{font-size:12px;margin-top:0;line-height:1.7;color:#B4A997}
+  .hero-copy .lead{font-size:13px;line-height:1.82;margin-top:10px;color:#B4A997;max-width:100%;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .hero-copy .hero-quote{margin-top:14px;padding-left:12px;border-left-width:2px;font-size:12px;
+    line-height:1.85;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .hero-copy .hero-quote .byline{margin-top:7px;gap:6px;font-size:10px;letter-spacing:.08em}
+  .hero-copy .hero-quote .byline b{font-size:11px}
+  .hero-copy .hero-quote .av{width:19px;height:19px;font-size:9px}
+  .hero-cta{margin-top:18px;padding-top:14px;gap:12px}
+  .hero-cta .score b{font-size:34px}
+  .score em{white-space:nowrap}
+  .hero-cta .btn{height:44px;padding:0 18px;font-size:13.5px}
+  .cue{display:none}
+
+  .sec{margin-top:34px}
+  .sec-head{padding:0 18px 11px}
+  .sec-head h2{font-size:17px}
+  .sec-head p{display:none}
+  .sec-head .more{font-size:11px}
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 9px;padding:0 18px;margin-top:16px}
+  .card .pic .no{font-size:9px;padding:3px 5px}
+  .card .sc{font-size:10px;padding:2px 5px;right:5px;top:5px}
+  .card h3{font-size:12.5px;margin-top:8px;letter-spacing:0}
+  .card p{font-size:9.5px;margin-top:3px;letter-spacing:0}
+  .card .dl{display:none}
+
+  .split{grid-template-columns:1fr;gap:28px;padding:0 18px;margin-top:34px}
+  .rail{position:static}
+  .split .sec-head{padding-left:0;padding-right:0}
+  .rows{margin-top:14px}
+  .row{grid-template-columns:16px 56px 1fr 44px;gap:12px;padding:10px 0}
+  .row img{width:56px;height:78px}
+  .row h4{font-size:13px}
+  .row h4 small{font-size:9.5px;margin-top:3px}
+  .row .sn{font-size:16px}
+  .row .go{display:none}
+  .rail-note,.rail-box{padding:16px;font-size:11.5px}
+  .foot{margin:34px 18px 0;flex-direction:column;gap:6px;font-size:10px}
+
+  .d-hero{margin-top:-70px;padding-top:70px}
+  .d-bg{display:none}
+  .d-in{grid-template-columns:1fr;gap:16px;padding:12px 18px 24px;position:relative}
+  .d-poster{position:static}
+  .d-crew{gap:16px;padding:16px 0 18px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .d-crew::-webkit-scrollbar{display:none}
+  .crew-item img{width:38px;height:38px}
+  .crew-item .cn{font-size:12px}
+  .crew-item .cr{font-size:10px;max-width:96px}
+  .d-poster img{width:100%;height:auto;aspect-ratio:2/3}
+  .d-poster .qk{display:none}
+  .d-title{display:flex;flex-direction:column}
+  .d-title h1{order:1}
+  .d-title .en{order:2}
+  .d-title .d-topline{order:3;margin-top:8px;gap:9px}
+  .d-title .d-score{order:5;max-width:100%}
+  .d-title .d-intro{order:6;max-width:100%}
+  .ddou{height:21px;padding:0 7px;font-size:10px}
+  .d-title h1{font-size:40px;line-height:1.08;letter-spacing:-.03em}
+  .d-title .en{font-size:9.5px;margin-top:8px}
+  .d-title .d-topline .meta{font-size:12px;margin-top:0;line-height:1.7}
+  .d-score{gap:14px;margin-top:14px;padding:13px 0;flex-wrap:wrap}
+  .d-score .big b{font-size:42px}
+  .d-score .big em{font-size:9.5px}
+  .bars{max-width:none;flex-basis:100%;order:3;margin-top:2px}
+  .d-score .who{text-align:left;font-size:11px;width:100%;display:flex;gap:9px;
+    align-items:baseline;flex-wrap:wrap}
+  .d-score .who b{display:inline;font-size:12.5px}
+  .dl-cards{grid-template-columns:1fr;gap:10px;margin-top:0}
+  .drow,.drow.two{grid-template-columns:1fr;gap:10px}
+  .dl-card{padding:15px}
+  .dl-card .top{font-size:13.5px}
+  .dl-card .spec{font-size:11.5px;margin-top:9px}
+  .dl-card .foot{display:block;margin-top:12px}
+  .code{display:block;width:100%;text-align:center;font-size:12.5px;padding:9px 10px}
+  .dl-card .open{width:100%;height:38px;margin:9px 0 0;font-size:13px}
+  .d-body{grid-template-columns:1fr;gap:26px;padding:18px 18px 0;margin-top:8px}
+  .d-body.has-rail{grid-template-columns:1fr}
+  .d-rec{padding:0 18px}
+  .rec-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .rec-card .tt{font-size:11.5px;margin-top:7px}
+  .rec-card .sc{font-size:10px;top:6px;right:6px;padding:2px 5px}
+  .d-rec h2{font-size:14px;margin-bottom:12px}
+  .d-body h2{font-size:14px}
+  .d-body p{font-size:13.5px;line-height:1.95}
+  .quote{font-size:13px}
+  .tags b{font-size:11px;padding:5px 9px}
+  .credits{grid-template-columns:1fr;gap:13px;margin-top:22px;padding-top:16px}
+  .foot{margin-top:26px}
+}
+/* ── 页脚 ── */
+.foot{margin-top:80px;padding-top:24px;border-top:1px solid var(--line);
+  display:flex;justify-content:space-between;font-size:12px;color:var(--faint);letter-spacing:.06em}
+
+/* ── toast ── */
+.toast{position:fixed;left:50%;bottom:44px;transform:translate(-50%,18px);z-index:99;
+  background:rgba(244,240,230,.96);color:#17110A;font-size:13.5px;font-weight:700;
+  padding:12px 22px;border-radius:var(--r);opacity:0;pointer-events:none;transition:.26s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<header class="head">
+  <div class="head-in">
+  <div class="brand"><b>光影矩阵</b><span>CINEMATRIX</span></div>
+  <nav class="nav" id="nav">
+    <button class="on" data-cat="全部">首页</button>
+    <button data-cat="电影">电影</button>
+    <button data-cat="剧集">剧集</button>
+    <button data-cat="综艺">综艺</button>
+    <button data-cat="动漫">动漫</button>
+    <button data-cat="TOP250">豆瓣TOP250</button>
+    <button data-cat="年度">年度榜单</button>
+  </nav>
+  <div class="grow"></div>
+  <label class="search">
+    <svg viewBox="0 0 256 256"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg>
+    <input id="q" placeholder="搜片名、导演、演员">
+  </label>
+  <div class="sync"><i></i><span id="syncTxt">今日已入库 9 部 · 22:30</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ===== 视图：首页 ===== -->
+  <section id="home">
+    <div class="hero">
+      <div class="hero-copy">
+        <div class="kicker"><s></s>本期首选 · <span id="hCat">电影</span></div>
+        <h1 id="hTitle">沙丘 2</h1>
+        <div class="en" id="hEn">DUNE · PART TWO</div>
+        <div class="meta" id="hMeta">2024 · 美国 / 加拿大 · 166 分钟 · 科幻 / 冒险 · IMAX</div>
+        <p class="lead" id="hLead">保罗·厄崔迪带着母亲逃入沙海，被弗雷曼人接纳。他学会驾驭沙虫，也学会在预言与复仇之间做选择——在香料的战争里，没有人能只做一枚棋子。</p>
+        <div class="quote hero-quote" id="hQuote">“沙虫第一次跃出沙面那一下，影院的低频把我按在椅子上，四分钟没敢动。”
+          <span class="byline"><em>豆瓣高分短评</em><s>·</s><i class="av">柏</i><b>柏林灰</b></span></div>
+        <div class="hero-cta">
+          <div class="score"><b id="hScore">8.3</b><em>豆瓣评分</em></div>
+          <button class="btn primary" id="hOpen" data-open="0">查看详情与下载
+            <svg width="15" height="15" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-4.58,7.23l-152,72A8,8,0,0,1,56,200V56a8,8,0,0,1,11.42-7.23l152,72A8,8,0,0,1,224,128Z"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="cue"><s></s><span id="cueTxt">本周上新 9 部 · 下拉查看</span><s></s></div>
+      <div class="hero-art">
+        <img id="hImg" src="assets/posters/dune2.jpg" alt="《沙丘2》海报">
+        <div class="m-ov">
+          <div class="kicker"><s></s>本期首选 · <span id="hCat2">电影</span></div>
+          <h1 id="hTitle2">沙丘 2</h1>
+          <div class="en" id="hEn2">DUNE · PART TWO</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec" id="searchSec" style="display:none">
+      <div class="sec-head">
+        <h2 id="secTitle">搜索结果</h2><p id="cnt"></p>
+        <button class="more" data-cat-more="全部">全部片库
+          <svg width="14" height="14" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg>
+        </button>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div class="load-more" id="loadMore"><button id="moreBtn">加载更多</button></div>
+    </div>
+
+    <div id="catBlocks">
+      <section class="catblock" data-block="电影">
+        <div class="sec-head">
+          <h2>最新电影</h2><p class="blk-cnt"></p>
+          <button class="more" data-cat-more="电影">全部电影
+            <svg width="14" height="14" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg>
+          </button>
+        </div>
+        <div class="grid" data-grid="电影"></div>
+      </section>
+      <section class="catblock" data-block="剧集">
+        <div class="sec-head">
+          <h2>最新剧集</h2><p class="blk-cnt"></p>
+          <button class="more" data-cat-more="剧集">全部剧集
+            <svg width="14" height="14" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg>
+          </button>
+        </div>
+        <div class="grid" data-grid="剧集"></div>
+      </section>
+      <section class="catblock" data-block="综艺">
+        <div class="sec-head">
+          <h2>最新综艺</h2><p class="blk-cnt"></p>
+          <button class="more" data-cat-more="综艺">全部综艺
+            <svg width="14" height="14" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg>
+          </button>
+        </div>
+        <div class="grid" data-grid="综艺"></div>
+      </section>
+      <section class="catblock" data-block="动漫">
+        <div class="sec-head">
+          <h2>最新动漫</h2><p class="blk-cnt"></p>
+          <button class="more" data-cat-more="动漫">全部动漫
+            <svg width="14" height="14" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg>
+          </button>
+        </div>
+        <div class="grid" data-grid="动漫"></div>
+      </section>
+    </div>
+
+    <div class="foot"><span>光影矩阵 CINEMATRIX · 影视下载</span><span>数据取自云藏 · 2026-12-19</span></div>
+  </section>
+
+  <!-- ===== 视图：详情 ===== -->
+  <section class="detail" id="detail">
+    <div class="d-hero">
+      <div class="d-bg" id="dbg"></div>
+      <div class="d-in">
+        <div class="d-poster">
+          <img id="dimg" src="assets/posters/dune2.jpg" alt="">
+        </div>
+        <div class="d-title">
+          <h1 id="dtitle">沙丘 2</h1>
+          <div class="en" id="den">DUNE · PART TWO</div>
+          <div class="d-topline">
+            <div class="meta" id="dmeta"></div>
+            <a class="ddou" id="ddot" target="_blank" rel="noopener" href="#" title="豆瓣电影条目">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="13" height="14" rx="1.6"/><path d="M6 9h6M6 12.5h6M6 16h4"/><path d="M18.5 8.5v7a2 2 0 0 1-2 2H15"/></svg>
+              <b>豆瓣</b>
+            </a>
+          </div>
+          <div class="d-score">
+            <div class="big"><b id="dscore">8.3</b><em>豆瓣评分</em></div>
+            <div class="bars">
+              <div><span>5</span><i style="width:150px"></i><em></em></div>
+              <div><span>4</span><i style="width:78px"></i><em></em></div>
+              <div><span>3</span><i style="width:28px"></i><em></em></div>
+              <div><span>2</span><i style="width:10px"></i><em></em></div>
+              <div><span>1</span><i style="width:5px"></i><em></em></div>
+            </div>
+            <div class="who"><b id="dvotes">12.4 万人评价</b><span id="dwho2">电影 · 4K</span></div>
+          </div>
+          <div class="d-intro">
+            <h2>简介</h2>
+            <p id="dlead"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-crew" id="dcrew" style="display:none"></div>
+
+    <div class="d-body">
+      <div>
+        <div class="drow" id="drow">
+          <div class="dl-cards" id="dcards"></div>
+          <div class="rail-box" id="dquoteBox" style="display:none">
+            <h3><s></s>豆瓣短评</h3>
+            <div class="quote" id="dquote"></div>
+          </div>
+        </div>
+        <div class="tags" id="dtags"></div>
+      </div>
+    </div>
+
+    <div class="d-rec">
+      <h2 id="drecTitle"><s></s>喜欢这部电影的人也喜欢</h2>
+      <div class="rec-sec">
+        <div class="rec-row" id="drecSame"></div>
+      </div>
+      <div class="rec-sec">
+        <div class="rec-row" id="drecRand"></div>
+      </div>
+    </div>
+
+    <div class="foot"><span>光影矩阵 CINEMATRIX · 影视下载</span><span id="dfoot">详情 · 沙丘 2</span></div>
+  </section>
+
+</main>
+<div class="toast" id="toast">提取码已复制</div>
+
+<div class="pmodal" id="pmodal">
+  <div class="pm-box">
+    <div class="pm-ring"></div>
+    <h3 id="pmTitle">文件正在转存中</h3>
+    <p class="pm-sub" id="pmSub">正在转存到网盘并生成分享链接</p>
+    <div class="pm-bar"><i></i></div>
+    <div class="pm-tip"><b id="pmSec">10</b> <span id="pmTipPre">秒后预计完成</span> · <span id="pmHint">通常 5–10 秒</span></div>
+    <div class="pm-act">
+      <button class="go" id="pmGo" style="display:none">立即打开</button>
+    </div>
+  </div>
+</div>
+
+
+<script src="../assets/data/catalog.js"></script>
+<script src="../assets/data/featured.js"></script>
+<script>
+/* ── 数据层：catalog.js（全库索引）+ featured.js（首屏候选）+ items/*.js（详情分片） ── */
+const RAW = window.CMX_CATALOG || [];
+/* BASE：分类子页面（movie/、tv/ …）用 ../ 回到站点根 */
+const BASE = document.documentElement.getAttribute('data-base') || '';
+const DATA = RAW.map(r => {
+  const o = {
+    id: r.i, cat: r.c, t: r.t, en: r.e || '', year: r.y, sc: r.s, votes: r.v,
+    area: r.ar || '', min: r.mi || '',
+    genres: (r.g || '').split('|').filter(Boolean),
+    dir: (r.d || '').split('|').filter(Boolean),
+    cast: (r.ca || '').split('|').filter(Boolean),
+    q: r.q || '', img: BASE + (r.im || ''), thumb: BASE + (r.th || r.im || ''), rank: r.rk || 0, shard: r.sh || '', lead: r.it || '', ho: r.ho || 0,
+    ord: r.ord || 0
+  };
+  o.hay = (o.t + ' ' + o.en + ' ' + o.area + ' ' + o.dir.join(' ') + ' ' + o.cast.join(' ') + ' ' + o.genres.join(' ')).toLowerCase();
+  return o;
+});
+const BYID = new Map(DATA.map(d => [d.id, d]));
+/* 本地转存中转（开机运行 panrelay/relay.js）；连不上就退回原来的「打开链接」 */
+const PAN_RELAY = 'http://127.0.0.1:7801';
+
+const grid = document.getElementById('grid'), q = document.getElementById('q'),
+      loadMore = document.getElementById('loadMore'), moreBtn = document.getElementById('moreBtn');
+
+let cat = '全部', kw = '', shown = 20;
+const PAGE = 20;
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const minTxt = m => !m ? '' : (/^\d+$/.test(m) ? m + ' 分钟' : m);
+const votesTxt = v => !v ? '暂无评分人数' : (v >= 10000 ? (v / 10000).toFixed(1) + ' 万人评价' : v + ' 人评价');
+const scoreTxt = d => (d.sc > 0 ? d.sc.toFixed(1) : '—');
+function clip(s, n) {
+  s = String(s || '').replace(/\s+/g, ' ').trim();
+  if (s.length <= n) return s;
+  const cut = s.slice(0, n);
+  const k = Math.max(cut.lastIndexOf('。'), cut.lastIndexOf('！'), cut.lastIndexOf('？'));
+  return (k > 30 ? cut.slice(0, k + 1) : cut).replace(/[，、；：,;:]$/, '') + '…';
+}
+
+function latestYear() { return Math.max(...DATA.map(d => +d.year || 0)); }
+function sortScore(a, b) { return b.sc - a.sc || b.votes - a.votes; }
+
+/* 年份倒序；同一年内先按源站列表顺序（ord 越大越靠前），再按评分 */
+function sortYear(a, b) { return (b.year || 0) - (a.year || 0) || ((b.ord || 0) - (a.ord || 0)) || b.sc - a.sc; }
+function scopeData() {
+  if (cat === 'TOP250') return DATA.filter(d => d.rank > 0).sort((a, b) => a.rank - b.rank);
+  if (cat === '年度') { const y = latestYear(); return DATA.filter(d => +d.year === y).sort(sortScore); }
+  if (cat === '全部') return DATA;
+  return DATA.filter(d => d.cat === cat).sort(sortYear);
+}
+function list() {
+  if (!kw) return scopeData();
+  const k = kw.trim().toLowerCase();
+  return scopeData().filter(d => d.hay.includes(k));
+}
+
+function cardHTML(d, i) {
+  return `
+    <article class="card" data-open="${d.id}">
+      <div class="pic">
+        <span class="no">${String(i + 1).padStart(2, '0')}</span>
+        <span class="sc">${scoreTxt(d)}</span>
+        <img src="${esc(d.thumb || d.img)}" alt="《${esc(d.t)}》海报" loading="lazy" onerror="this.style.opacity=0">
+      </div>
+      <h3>${esc(d.t)}</h3>
+      <p>${d.cat} · ${d.year || '—'}${d.min ? ' · ' + minTxt(d.min) : ''}</p>
+      <div class="dl"><b>${esc(d.q || '网盘')}</b><b>多网盘</b></div>
+    </article>`;
+}
+
+const HOME_BLOCKS = ['电影', '剧集', '综艺', '动漫'];
+
+/* 首页四块：有源站顺序（ho）的按源站首页更新顺序排，其余按年份从新到旧兜底 */
+function sortHome(a, b) {
+  const ha = a.ho || 0, hb = b.ho || 0;
+  if (ha && hb) return ha - hb;
+  if (ha) return -1;
+  if (hb) return 1;
+  return sortYear(a, b);
+}
+function renderBlocks() {
+  document.querySelectorAll('#catBlocks [data-block]').forEach(sec => {
+    const c = sec.dataset.block;
+    const all = DATA.filter(d => d.cat === c).sort(sortHome);
+    sec.querySelector('[data-grid]').innerHTML = all.slice(0, 10).map(cardHTML).join('');
+    const yr = all.length ? all[0].year : '';
+    const hasHo = all.some(d => d.ho);
+    sec.querySelector('.blk-cnt').textContent = hasHo
+      ? `${all.length} 部 · 最新 ${yr} · 按站内更新顺序`
+      : `${all.length} 部${yr ? ' · 最新 ' + yr : ''} · 按年份从新到旧`;
+  });
+}
+
+function render() {
+  const L = list();
+  const view = L.slice(0, shown);
+  const IS_SUB = !!BASE;                     // 分类子页：只显示列表，不再铺四个首页区块
+  const searching = !!kw || IS_SUB;
+  document.getElementById('searchSec').style.display = searching ? 'block' : 'none';
+  document.getElementById('catBlocks').style.display = searching ? 'none' : 'block';
+
+  grid.innerHTML = view.map(cardHTML).join('');
+  if (!searching) renderBlocks();
+
+  const y = latestYear();
+  document.getElementById('secTitle').textContent =
+    kw ? '搜索结果' : cat === '全部' ? '全部片库' : cat === 'TOP250' ? '豆瓣 TOP250' : cat === '年度' ? `${y} 年度榜单` : cat;
+  document.getElementById('cnt').textContent =
+    kw ? `“${kw}” · ${L.length} 部`
+      : cat === '全部' ? `${DATA.length} 部在库 · 12-19 同步 · 只收有豆瓣评分的`
+        : cat === 'TOP250' ? `${L.length} 部 · 按豆瓣排名`
+          : cat === '年度' ? `${y} 年上映 · ${L.length} 部 · 按评分排`
+            : `${L.length} 部 · 按年份从新到旧`;
+  document.getElementById('syncTxt').textContent = `今日在库 ${DATA.length} 部 · 12-19 同步`;
+  document.getElementById('cueTxt').textContent = `${DATA.length} 部在库 · 下拉查看`;
+
+  loadMore.classList.toggle('off', L.length <= shown);
+  moreBtn.textContent = `加载更多（还有 ${Math.max(0, L.length - shown)} 部）`;
+}
+
+document.getElementById('nav').addEventListener('click', e => {
+  const b = e.target.closest('button[data-cat]'); if (!b) return;
+  [...document.querySelectorAll('#nav button')].forEach(x => x.classList.toggle('on', x === b));
+  cat = b.dataset.cat; shown = PAGE; closeDetail(); render();
+  document.querySelector('.cue').style.display = (cat === '全部') ? 'flex' : 'none';
+});
+document.querySelectorAll('[data-cat-more]').forEach(b => b.addEventListener('click', () => {
+  const c = b.dataset.catMore;
+  if (BASE) return;                          // 子页由 make_pages 自行处理
+  location.href = catHref(c);
+}));
+moreBtn.addEventListener('click', () => { shown += PAGE; render(); });
+
+let kwTimer = null;
+q.addEventListener('input', () => {
+  clearTimeout(kwTimer);
+  kwTimer = setTimeout(() => { kw = q.value; shown = PAGE; render(); }, 160);
+});
+
+function toast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1800);
+}
+function copy(text) { try { navigator.clipboard?.writeText(text); } catch (e) { } }
+
+/* 点「转存」：请求本地中转服务，把源站有效线路转存进自己的网盘 */
+async function saveToPan(type, movieId, fallbackUrl) {
+  if (!movieId) { toast('缺少条目信息'); return }
+  const label = type === 'baidu' ? '百度网盘' : '夸克网盘';
+  const t0 = performance.now();
+  toast('正在转存到' + label + '…');
+  try {
+    const r = await fetch(`${PAN_RELAY}/save?movie=${encodeURIComponent(movieId)}&type=${type}`, { cache: 'no-store' });
+    const j = await r.json();
+    const sec = ((performance.now() - t0) / 1000).toFixed(1);
+    if (j.ok) toast(`${j.dup ? '该文件已在' + label : '已转存到' + label} · ${sec}s`);
+    else toast(`${label}：${j.msg || '转存失败'}`);
+  } catch (e) {
+    toast('转存服务未启动，已改为打开原链接');
+    if (fallbackUrl) window.open(fallbackUrl, '_blank', 'noopener');
+  }
+}
+
+/* 网盘卡片：固定两条线路（百度 / 夸克），点击才转存 + 弹窗；页面打开时不显示任何转存状态 */
+const PAN_STATE = {};   // id -> { 百度网盘:{url,code}, 夸克网盘:{...} }
+function renderPanCards(el, id, names) {
+  const d = BYID.get(String(id)) || {};
+  const spec = (d.q ? d.q + ' · ' : '') + '24 小时有效';
+  const list = (names && names.length) ? names : ['百度网盘', '夸克网盘'];
+  el.classList.toggle('single', list.length === 1);
+  const row = document.getElementById('drow');
+  if (row) row.classList.toggle('two', list.length === 1);
+  el.innerHTML = list.map(name => `
+      <div class="dl-card">
+        <div class="top"><s>${esc(panIcon(name))}</s>${esc(name)}</div>
+        <div class="spec">${esc(spec)}</div>
+        <div class="foot"><button class="open" data-pan-go="${esc(id)}" data-pan-name="${esc(name)}">立即转存</button></div>
+      </div>`).join('');
+  requestAnimationFrame(syncRailHeight);
+}
+
+/* 点开详情页只在后台静默准备，页面不做任何提示；用户点按钮时才弹窗 */
+const panAsking = {};
+function ensurePans(id, el, names) {
+  renderPanCards(el, id, names);
+  if (panAsking[id]) return;
+  panAsking[id] = 1;
+  fetch(`${PAN_RELAY}/ensure?movie=${encodeURIComponent(id)}`, { cache: 'no-store', signal: AbortSignal.timeout(180000) })
+    .then(r => r.json())
+    .then(j => {
+      if (j && j.ok && j.pans) {
+        const st = {};
+        j.pans.forEach(p => { st[p.name || p[0]] = { url: (p.url || '').trim(), code: p.code || '' }; });
+        PAN_STATE[id] = st;
+      }
+    })
+    .catch(() => { })
+    .finally(() => { delete panAsking[id]; });
+}
+
+/* ── 等待弹窗：点「立即转存」时若还没准备好，就一边转存一边等，好了自动打开 ── */
+let pmTimer = null, pmPoll = null, pmLite = null, pmWin = null, pmStage = null;
+function pmClose() {
+  clearInterval(pmTimer); clearTimeout(pmLite); clearInterval(pmStage);
+  document.getElementById('pmodal').classList.remove('on');
+  document.getElementById('pmGo').style.display = 'none';
+  const bar = document.querySelector('.pm-bar i');
+  if (bar) { bar.style.animation = ''; bar.style.width = ''; }
+}
+/* 弹窗不再提供「稍后再看」按钮：点遮罩或按 Esc 可静默关闭 */
+document.getElementById('pmodal').addEventListener('click', e => { if (e.target.id === 'pmodal') pmClose(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') pmClose(); });
+function panWaiting(id, wantName, title, win) {
+  pmWin = win || null;
+  const m = document.getElementById('pmodal');
+  const sub = document.getElementById('pmSub'), sec = document.getElementById('pmSec'), hint = document.getElementById('pmHint');
+  const bar = document.querySelector('.pm-bar i');
+  sub.textContent = '《' + (title || '该影片') + '》正在转存到网盘并生成 24 小时分享链接';
+  hint.textContent = '通常 5–10 秒，完成后可一键打开网盘';
+  const ttl = document.getElementById('pmTitle');
+  if (ttl) ttl.textContent = '文件正在转存中';
+  const pre = document.getElementById('pmTipPre');
+  if (pre) pre.textContent = '秒后预计完成';
+  let left = 10; sec.textContent = left;
+  m.classList.add('on');
+
+  const finish = (url0, code) => {
+    const url = (url0 || '').trim();
+    if (!url) return false;
+    if (code) copy(code);
+    // 不自动跳转：停在「已就绪」，等用户自己点「打开分享页」
+    clearInterval(pmTimer); clearTimeout(pmPoll); clearInterval(pmStage);
+    document.getElementById('pmTitle').textContent = '分享链接已就绪';
+    document.getElementById('pmSec').textContent = '✓';
+    document.getElementById('pmTipPre').textContent = '链接已生成';
+    document.getElementById('pmHint').textContent = code ? '提取码 ' + code + ' 已复制，点下方按钮打开' : '点下方按钮打开网盘';
+    document.getElementById('pmSub').textContent = '《' + (title || '该影片') + '》的分享链接已生成，24 小时内有效';
+    if (bar) { bar.style.animation = 'none'; bar.style.width = '100%'; }
+    const go = document.getElementById('pmGo');
+    go.style.display = 'inline-block';
+    go.textContent = /百度/.test(wantName) ? '打开百度' : (/夸克/.test(wantName) ? '打开夸克' : '打开分享页');
+    go.onclick = () => { window.open(url, '_blank', 'noopener'); pmClose(); };
+    return true;
+  };
+  const copyCode = code => { if (code) copy(code); };
+
+  // 转存已完成：直接进入「已就绪」状态，同样不自动跳转
+  const ready = (PAN_STATE[id] || {})[wantName];
+  if (ready && ready.url) {
+    if (bar) { bar.style.animation = 'none'; bar.style.transition = 'width .2s ease'; bar.style.width = '100%'; }
+    finish(ready.url, ready.code);
+    return;
+  }
+
+  clearInterval(pmTimer);
+  pmTimer = setInterval(() => {
+    left--;
+    if (left > 0) { sec.textContent = left; return; }
+    sec.textContent = '0';
+    hint.textContent = '正在生成分享链接，再等等…';
+  }, 1000);
+
+  // 真实阶段：问中转服务现在跑到第几步，进度条按真实阶段走
+  clearInterval(pmStage);
+  const st = async () => {
+    try {
+      const j = await fetch(`${PAN_RELAY}/stage?movie=${encodeURIComponent(id)}`, { cache: 'no-store' }).then(r => r.json());
+      const s = j && j.stage;
+      if (s && s.step < 4 && document.getElementById('pmodal').classList.contains('on')) {
+        hint.textContent = s.label + (s.step < 3 ? '，共 3 步' : '');
+        if (bar) { bar.style.animation = 'none'; bar.style.transition = 'width .5s ease'; bar.style.width = s.pct + '%'; }
+      }
+    } catch (e) { }
+  };
+  st();
+  pmStage = setInterval(st, 700);
+
+  const done = pans => {
+    const one = (pans || []).find(p => (p.name || p[0]) === wantName) || (pans || [])[0];
+    if (!one) return false;
+    const url = ((one.url ?? one[1]) || '').trim();
+    if (!url) return false;
+    const code = one.code ?? one[2] ?? '';
+    (PAN_STATE[id] = PAN_STATE[id] || {})[wantName] = { url, code };
+    return finish(url, code);
+  };
+
+  const tick = async () => {
+    try {
+      const j = await fetch(`${PAN_RELAY}/ensure?movie=${encodeURIComponent(id)}`, { cache: 'no-store' }).then(r => r.json());
+      if (j && j.ok && done(j.pans)) return;
+      if (j && !j.ok) { pmFail(j.msg || '转存失败'); return }
+    } catch (e) { }
+    if (document.getElementById('pmodal').classList.contains('on')) pmPoll = setTimeout(tick, 1200);
+  };
+  clearTimeout(pmPoll);
+  tick();   // 点了按钮就立刻开始转存，不等待
+}
+function pmFail(msg, win) {
+  clearInterval(pmTimer);
+  clearTimeout(pmPoll); clearInterval(pmStage);
+  document.getElementById('pmHint').textContent = msg;
+  document.getElementById('pmSub').textContent = '线路暂时生成失败，可稍后重试';
+  const go = document.getElementById('pmGo');
+  go.style.display = 'inline-block';
+  go.textContent = '关闭';
+  go.onclick = () => { pmClose(); if (win && !win.closed) win.close(); };
+}
+
+
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-copy]');
+  if (c) { copy(c.dataset.copy); toast('提取码 ' + c.dataset.copy + ' 已复制'); return }
+  const w = e.target.closest('[data-pan-go]');
+  if (w) {
+    const id = w.dataset.panGo, name = w.dataset.panName || '';
+    const d = BYID.get(id) || {};
+    panWaiting(id, name, d.t, null);   // 先弹窗，绝不提前开空白页
+    return;
+  }
+  const p = e.target.closest('[data-pan-url]');
+  if (p) {
+    const url = (p.dataset.panUrl || '').trim(), code = p.dataset.panCode || '';
+    if (!url) { p.blur(); return }   // 空白链接：不跳转、不提示
+    if (p.dataset.save) { saveToPan(p.dataset.save, p.dataset.movie || currentId, url); return }
+    if (code) copy(code);
+    window.open(url, '_blank', 'noopener');
+    toast(code ? '已打开 · 提取码 ' + code + ' 已复制' : '已打开线路');
+    return;
+  }
+  const o = e.target.closest('[data-open]');
+  if (o) { openDetail(o.dataset.open) }
+});
+
+/* ── 详情分片按需加载 ── */
+const shardWait = {};
+function ensureShard(name, cb) {
+  if (!name) { cb(null); return }
+  if (window.CMX_SHARD && window.CMX_SHARD[name]) { cb(window.CMX_SHARD[name]); return }
+  (shardWait[name] = shardWait[name] || []).push(cb);
+  if (shardWait[name].length > 1) return;
+  const s = document.createElement('script');
+  s.src = BASE + `assets/data/items/${name}.js`;
+  s.onload = () => {
+    const all = (window.CMX_SHARD && window.CMX_SHARD[name]) || {};
+    (shardWait[name] || []).forEach(fn => { try { fn(all) } catch (e) { } });
+    shardWait[name] = [];
+  };
+  s.onerror = () => { toast('线路数据加载失败'); shardWait[name] = []; };
+  document.head.appendChild(s);
+}
+
+/* 演职员分片（导演 + 前 5 主演 + 头像），按需加载，没有文件就当作空 */
+const credWait = {};
+window.CMX_CREDS = window.CMX_CREDS || {};
+function ensureCreds(name, cb) {
+  if (!name) { cb(null); return }
+  if (window.CMX_CREDS[name]) { cb(window.CMX_CREDS[name]); return }
+  if (credWait[name]) { credWait[name].push(cb); return }
+  credWait[name] = [cb];
+  const s = document.createElement('script');
+  s.src = BASE + `assets/data/creds/${name}.js`;
+  const flush = map => { const q = credWait[name] || []; credWait[name] = null; q.forEach(f => { try { f(map) } catch (e) { } }); };
+  s.onload = () => flush(window.CMX_CREDS[name] || {});
+  s.onerror = () => flush(null);
+  document.head.appendChild(s);
+}
+
+/* ── 详情视图 ── */
+function panIcon(name) { return (String(name).replace(/网盘|链接/g, '') || '链').slice(0, 1); }
+
+// 地址栏：详情 = #/movie/{豆瓣序号}
+let currentId = null;
+function setHash(id) {
+  const h = id ? '#/movie/' + id : '#/';
+  if (location.hash !== h) { try { location.hash = h } catch (e) { } }
+}
+
+/* 详情页底部两排推荐：第一排同分类 + 题材相近，第二排同分类随机；电影/剧集/动漫/综艺 互不串 */
+function recCard(x) {
+  return `<div class="rec-card" data-open="${esc(x.id)}">
+      <div class="pic"><img src="${esc(x.img)}" alt="${esc(x.t)}" loading="lazy" onerror="this.style.visibility='hidden'">
+        <em class="sc">${esc(scoreTxt(x))}</em></div>
+      <div class="tt">${esc(x.t)}</div>
+    </div>`;
+}
+function renderRec(d, n) {
+  const sameEl = document.getElementById('drecSame'), randEl = document.getElementById('drecRand');
+  if (!sameEl || !randEl) return;
+  const ttl = document.getElementById('drecTitle');
+  if (ttl) ttl.innerHTML = '<s></s>喜欢这部' + (d.cat || '影片') + '的人也喜欢';
+  const pool = DATA.filter(x => x.cat === d.cat && String(x.id) !== String(d.id));
+  const gs = (d.genres || []).filter(Boolean);
+  const hit = x => (x.genres || []).filter(g => gs.includes(g)).length;
+  const same = pool.slice().sort((a, b) => {
+    const dh = hit(b) - hit(a); if (dh) return dh;
+    return (b.sc * Math.log10((b.votes || 0) + 10)) - (a.sc * Math.log10((a.votes || 0) + 10));
+  }).slice(0, n);
+  const taken = new Set(same.map(x => String(x.id)));
+  const rest = pool.filter(x => !taken.has(String(x.id)));
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  sameEl.innerHTML = same.map(recCard).join('');
+  randEl.innerHTML = rest.slice(0, n).map(recCard).join('');
+}
+
+/* 短评框与左侧网盘卡片等高；内容超出时框内滚动 */
+function syncRailHeight() {
+  const box = document.getElementById('dquoteBox');
+  if (!box) return;
+  if (window.innerWidth <= 900 || box.style.display === 'none') { box.style.height = ''; return; }
+  const cards = document.querySelectorAll('#dcards .dl-card');
+  if (!cards.length) { box.style.height = ''; return; }
+  let h = 0;
+  cards.forEach(c => { h = Math.max(h, c.offsetHeight); });
+  if (h > 0) box.style.height = h + 'px';
+}
+window.addEventListener('resize', syncRailHeight);
+
+function openDetail(id, viaRoute) {
+  const d = BYID.get(String(id)); if (!d) return;
+  currentId = String(d.id);
+  if (!viaRoute) setHash(d.id);
+
+  const img = `url("${esc(d.img)}")`;
+  document.getElementById('dimg').src = d.img;
+  document.getElementById('dbg').style.backgroundImage = img;
+  document.getElementById('dtitle').textContent = d.t;
+  document.getElementById('dfoot').textContent = '详情 · ' + d.t;
+  document.getElementById('den').textContent = d.en || d.genres.slice(0, 3).join(' / ');
+  document.getElementById('dmeta').textContent =
+    [d.year || '—', d.area, minTxt(d.min), d.cat].filter(Boolean).join(' · ');
+  document.getElementById('dscore').textContent = scoreTxt(d);
+  document.getElementById('dlead').textContent = d.lead || '暂无简介。';
+  document.getElementById('dlead').dataset.lead = document.getElementById('dlead').textContent;
+  clampLead();
+  document.getElementById('dvotes').textContent = votesTxt(d.votes);
+  document.getElementById('dwho2').textContent = [d.cat, d.q].filter(Boolean).join(' · ');
+  /* 豆瓣条目外链 */
+  const dd = document.getElementById('ddot');
+  if (/^\d+$/.test(String(d.id))) {
+    dd.href = 'https://movie.douban.com/subject/' + d.id + '/';
+    dd.style.display = 'inline-flex';
+  } else {
+    dd.style.display = 'none';
+  }
+  /* 导演 / 主演（豆瓣演职员分片，含头像；没有数据的条目自动隐藏） */
+  const crewEl = document.getElementById('dcrew');
+  crewEl.innerHTML = '';
+  crewEl.style.display = 'none';
+  ensureCreds(d.shard, map => {
+    const cr = map && map[d.id];
+    if (!cr || (!(cr.d || []).length && !(cr.c || []).length)) return;
+    const cleanRole = s => String(s || '').replace(/[\s·,]*[A-Za-z][A-Za-z0-9 .,'’\-:&!?()]*$/, '').trim() || '演员';
+    const one = (p, isDir) => `
+      <div class="crew-item">
+        ${p.av ? `<img src="${esc(BASE + p.av)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}
+        <div>
+          <div class="cn">${esc(p.n)}${isDir ? '<span class="tag">导演</span>' : ''}</div>
+          <div class="cr">${esc(isDir ? '导演' : cleanRole(p.r))}</div>
+        </div>
+      </div>`;
+    crewEl.innerHTML = [...(cr.d || []).map(x => one(x, 1)), ...(cr.c || []).map(x => one(x, 0))].join('');
+    crewEl.style.display = 'flex';
+    // 短评署名兜底：数据里常写成「豆瓣网友」，有真名时替换
+    const nmEl = document.getElementById('dqName');
+    if (nmEl && cr.qu && nmEl.textContent === '豆瓣网友') nmEl.textContent = cr.qu;
+  });
+
+  const tagsEl = document.getElementById('dtags');
+  if (tagsEl) { tagsEl.innerHTML = ''; tagsEl.style.display = 'none'; }
+  document.getElementById('dquoteBox').style.display = 'none';
+  document.querySelector('.d-body').classList.remove('has-rail');
+  document.getElementById('dcards').innerHTML =
+    '<div class="dl-card"><div class="spec">线路加载中…</div></div>';
+
+  renderRec(d, 6);
+
+  document.getElementById('home').style.display = 'none';
+  document.getElementById('detail').classList.add('on');
+  window.scrollTo({ top: 0 });
+
+  ensureShard(d.shard, shard => {
+    const rec = shard ? shard[d.id] : null;
+    if (!rec) return;
+    if (rec.intro) {
+      const pl = document.getElementById('dlead');
+      pl.textContent = rec.intro.replace(/\r/g, '');
+      pl.dataset.lead = pl.textContent;
+    }
+    clampLead();
+
+    const pans = rec.pans || [];
+    const cardsEl = document.getElementById('dcards');
+    if (rec.pub && pans.length) {
+      const st = {};
+      pans.forEach(p => { st[p.name || p[0]] = { url: (p.url || '').trim(), code: p.code || '' }; });
+      PAN_STATE[d.id] = st;
+    }
+    // 只渲染该条目实际有的网盘线路（百度/夸克各一条，缺哪条就不显示哪张卡）
+    const haveNames = [];
+    pans.forEach(p => {
+      const n = p.name || p[0] || '';
+      if (/百度|夸克/.test(n) && !haveNames.includes(n)) haveNames.push(n);
+    });
+    ensurePans(d.id, cardsEl, haveNames);
+
+    if (rec.quote) {
+      const el = document.getElementById('dquote');
+      document.getElementById('dquoteBox').style.display = 'flex';
+      document.querySelector('.d-body').classList.add('has-rail');
+      const rawNm = (rec.quoteUser && rec.quoteUser !== '豆瓣网友') ? rec.quoteUser : '';
+      const nm = rawNm || '豆瓣网友';
+      const av = rec.quoteAv ? `<img class="qv" src="${esc(BASE + rec.quoteAv)}" alt="" onerror="this.style.visibility='hidden'">`
+        : `<i class="av" style="--h:${(String(nm).length * 37) % 360}">${esc(String(nm).slice(0, 1))}</i>`;
+      el.innerHTML = `<div class="qt">“${esc(rec.quote)}”</div>
+        <span class="byline">${av}<b id="dqName">${esc(nm)}</b><s>·</s><em>${rec.quoteVote ? rec.quoteVote + ' 人有用' : '豆瓣短评'}</em></span>`;
+      requestAnimationFrame(syncRailHeight);
+    }
+  });
+}
+function closeDetail(viaRoute) {
+  const had = currentId;
+  currentId = null;
+  document.getElementById('detail').classList.remove('on');
+  document.getElementById('home').style.display = 'block';
+  if (!viaRoute && had !== null) setHash(null);
+}
+/* 详情页已去掉「返回列表」按钮，返回统一走浏览器返回或顶部导航 */
+
+/* 地址路由：movie/index.html#/movie/1292000 直接进详情；index.html#rank / #annual 切榜单 */
+function applyRoute() {
+  const m = location.hash.match(/^#\/movie\/(\d+)/);
+  if (m) { if (m[1] !== currentId) openDetail(m[1], true); return }
+  const r = location.hash.match(/^#\/?(rank|top250|annual)$/i);
+  if (r) {
+    const c = /annual/i.test(r[1]) ? '年度' : 'TOP250';
+    const btn = document.querySelector(`#nav button[data-cat="${c}"]`);
+    if (btn) btn.click();
+    document.getElementById('secTitle').scrollIntoView({ block: 'start' });
+    return;
+  }
+  if (currentId) closeDetail(true);
+}
+window.addEventListener('hashchange', applyRoute);
+
+/* 顶部分类走真实目录：movie/ tv/ variety/ anime/ rank/ annual/ */
+const CAT_DIR = { '电影': 'movie/', '剧集': 'tv/', '综艺': 'variety/', '动漫': 'anime/' };
+const NAV_HREF = {
+  '全部': 'index.html', '电影': 'movie/index.html', '剧集': 'tv/index.html',
+  '综艺': 'variety/index.html', '动漫': 'anime/index.html',
+  'TOP250': 'rank/index.html', '年度': 'annual/index.html'
+};
+const catHref = c => BASE + (NAV_HREF[c] || 'index.html');
+document.getElementById('nav').addEventListener('click', e => {
+  const b = e.target.closest('button[data-cat]');
+  if (!b || !e.isTrusted) return;      // 只拦真实点击，程序切换分类照旧
+  e.stopPropagation(); e.preventDefault();
+  location.href = catHref(b.dataset.cat);
+}, true);
+
+/* ── 简介自动截断：文字不越过海报底线，超出部分渐隐隐藏 ── */
+let leadTimer = null;
+function clampLead() { clearTimeout(leadTimer); leadTimer = setTimeout(applyLeadClamp, 30); }
+function applyLeadClamp() {
+  const p = document.getElementById('dlead');
+  const poster = document.querySelector('.d-poster img') || document.querySelector('.d-poster');
+  if (!p || !poster) return;
+  const full = p.dataset.lead || p.textContent;
+  p.classList.remove('cut'); p.style.maxHeight = ''; p.title = '';
+  p.textContent = full;
+  if (window.innerWidth <= 1099) return;
+  if (!document.getElementById('detail').classList.contains('on')) return;
+  const avail = poster.getBoundingClientRect().bottom - p.getBoundingClientRect().top - 4;
+  if (avail <= 40) return;
+  if (p.scrollHeight <= avail + 2) return;
+  /* 二分找出能完整放下并在末尾补「…」的字数 */
+  let lo = 0, hi = full.length, best = 0;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    p.textContent = full.slice(0, mid) + '…';
+    if (p.scrollHeight <= avail) { best = mid; lo = mid + 1; } else { hi = mid - 1; }
+  }
+  p.textContent = full.slice(0, best).replace(/[\s，。、；：,.;:]+$/, '') + '…';
+  p.classList.add('cut');
+  p.title = full;
+}
+window.addEventListener('resize', () => { clearTimeout(leadTimer); leadTimer = setTimeout(applyLeadClamp, 160); });
+
+/* ── 本期首选：2010 年后 / 评分 > 8.0 / 只取电影与剧集，每次刷新换一部 ── */
+function avatar(name) {
+  name = String(name || '豆瓣用户');
+  let h = 0; for (const ch of name) h = (h * 31 + ch.codePointAt(0)) % 360;
+  const ch = name.replace(/[^\u4e00-\u9fa5a-zA-Z]/g, '').slice(0, 1) || '豆';
+  return `<i class="av" style="--h:${h}">${ch}</i>`;
+}
+const FEAT = (window.CMX_FEATURED || [])
+  .map(f => ({ f, d: BYID.get(f.i) }))
+  .filter(x => x.d && +x.d.year >= 2010 && x.d.sc > 8 && (x.d.votes || 0) >= 10000);
+
+function pickHero() {
+  if (!FEAT.length) return;
+  let scope = CAT_DIR[cat] ? FEAT.filter(x => x.d.cat === cat) : FEAT;
+  /* 综艺 / 动漫在 featured 里没有带短评的条目，退回该分类 2010 后 8 分以上作品 */
+  if (!scope.length && CAT_DIR[cat]) {
+    scope = DATA.filter(d => d.cat === cat && +d.year >= 2010 && d.sc > 8 && (d.votes || 0) >= 10000).map(d => ({ f: null, d }));
+  }
+  if (!scope.length) return;
+  let last = null; try { last = localStorage.getItem('cmx_hero_last'); } catch (e) { }
+  let pool = scope.filter(x => x.d.id !== last && x.d.t.length <= 6);
+  if (pool.length < 8) pool = scope.filter(x => x.d.id !== last && x.d.t.length <= 9);
+  if (pool.length < 12) pool = scope.filter(x => x.d.id !== last);
+  if (!pool.length) pool = scope;
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  const d = pick.d, f = pick.f;
+  try { localStorage.setItem('cmx_hero_last', d.id); } catch (e) { }
+
+  document.getElementById('hCat').textContent = d.cat;
+  document.getElementById('hCat2').textContent = d.cat;
+  document.getElementById('hTitle').textContent = d.t;
+  document.getElementById('hTitle2').textContent = d.t;
+  document.getElementById('hEn').textContent = d.en || d.genres.slice(0, 3).join(' · ');
+  document.getElementById('hEn2').textContent = d.en || d.genres.slice(0, 3).join(' · ');
+  document.getElementById('hMeta').textContent =
+    [d.year || '—', d.area, minTxt(d.min), d.cat].filter(Boolean).join(' · ');
+  document.getElementById('hLead').textContent = clip((f && f.it) || d.lead, 112);
+  const quote = ((f && f.q) || '').replace(/\s+/g, ' ').slice(0, 60);
+  const hn = (f && f.u) || '豆瓣网友';
+  const hav = f && f.av ? `<img class="qv" src="${esc(BASE + f.av)}" alt="" onerror="this.style.visibility='hidden'">` : avatar(hn);
+  document.getElementById('hQuote').innerHTML = quote
+    ? `“${esc(quote)}”<span class="byline"><em>豆瓣高分短评</em><s>·</s>${hav}<b>${esc(hn)}</b></span>`
+    : '';
+  document.getElementById('hScore').textContent = scoreTxt(d);
+  document.getElementById('hOpen').dataset.open = d.id;
+  const img = document.getElementById('hImg');
+  img.src = d.img;
+  img.alt = `《${d.t}》海报`;
+}
+
+pickHero();
+render();
+applyRoute();
+
+</script>
+<style>.hero{display:none!important}.cue{display:none!important}</style>
+<script>
+(function(){
+  var CAT='剧集';
+  document.title = '光影矩阵 CINEMATRIX · 剧集';
+  cat = CAT; shown = PAGE;
+  render();
+  document.querySelectorAll('#nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.cat === CAT) });
+  document.addEventListener('click', function(e){
+    var m = e.target.closest('[data-cat-more]');
+    if (m && e.isTrusted) { e.stopPropagation(); e.preventDefault(); location.href = '../index.html'; }
+  }, true);
+})();
+</script>
+</body>
+</html>
+
