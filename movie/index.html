@@ -652,7 +652,7 @@ const DATA = RAW.map(r => {
     dir: (r.d || '').split('|').filter(Boolean),
     cast: (r.ca || '').split('|').filter(Boolean),
     q: r.q || '', img: BASE + (r.im || ''), thumb: BASE + (r.th || r.im || ''), rank: r.rk || 0, shard: r.sh || '', lead: r.it || '', ho: r.ho || 0,
-    ord: r.ord || 0
+    ord: r.ord || 0, pb: r.pb || 0, pq: r.pq || 0
   };
   o.hay = (o.t + ' ' + o.en + ' ' + o.area + ' ' + o.dir.join(' ') + ' ' + o.cast.join(' ') + ' ' + o.genres.join(' ')).toLowerCase();
   return o;
@@ -696,6 +696,19 @@ function list() {
   return scopeData().filter(d => d.hay.includes(k));
 }
 
+/* 卡片悬停标签：百度 / 夸克 / 画质（真 4K 才标 4K，否则标实际画质） */
+function dlHTML(d) {
+  const tags = [];
+  if (d.pb) tags.push('百度');
+  if (d.pq) tags.push('夸克');
+  const q = String(d.q || '').trim();
+  if (/4k|2160/i.test(q)) tags.push('4K');
+  else if (/1080/i.test(q)) tags.push('1080P');
+  else if (/720/i.test(q)) tags.push('720P');
+  else if (q) tags.push(q);
+  return `<div class="dl">${tags.map(t => `<b>${esc(t)}</b>`).join('')}</div>`;
+}
+
 function cardHTML(d, i) {
   return `
     <article class="card" data-open="${d.id}">
@@ -706,7 +719,7 @@ function cardHTML(d, i) {
       </div>
       <h3>${esc(d.t)}</h3>
       <p>${d.cat} · ${d.year || '—'}${d.min ? ' · ' + minTxt(d.min) : ''}</p>
-      <div class="dl"><b>${esc(d.q || '网盘')}</b><b>多网盘</b></div>
+      ${dlHTML(d)}
     </article>`;
 }
 
