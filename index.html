@@ -768,6 +768,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 const RAW = window.CMX_CATALOG || [];
 /* BASE：分类子页面（movie/、tv/ …）用 ../ 回到站点根 */
 const BASE = document.documentElement.getAttribute('data-base') || '';
+/* 海报走 Cloudflare R2（key = 文件名），避开 GitHub Pages 批量图片 503 限流 */
+const R2_POSTER = 'https://pub-d9add0ee2f1b41ff9e03ac5f3d30a432.r2.dev/';
+const posterUrl = im => (!im ? '' : R2_POSTER + String(im).split('/').pop());
 const DATA = RAW.map(r => {
   const o = {
     id: r.i, cat: r.c, t: r.t, en: r.e || '', year: r.y, sc: r.s, votes: r.v,
@@ -775,7 +778,7 @@ const DATA = RAW.map(r => {
     genres: (r.g || '').split('|').filter(Boolean),
     dir: (r.d || '').split('|').filter(Boolean),
     cast: (r.ca || '').split('|').filter(Boolean),
-    q: r.q || '', img: BASE + (r.im || ''), thumb: BASE + (r.th || r.im || ''), rank: r.rk || 0, shard: r.sh || '', lead: r.it || '', ho: r.ho || 0,
+    q: r.q || '', img: posterUrl(r.im), thumb: posterUrl(r.th || r.im), rank: r.rk || 0, shard: r.sh || '', lead: r.it || '', ho: r.ho || 0,
     ord: r.ord || 0, pb: r.pb || 0, pq: r.pq || 0, fo: r.fo || 0
   };
   o.hay = (o.t + ' ' + o.en + ' ' + o.area + ' ' + o.dir.join(' ') + ' ' + o.cast.join(' ') + ' ' + o.genres.join(' ')).toLowerCase();
