@@ -652,7 +652,7 @@ const DATA = RAW.map(r => {
     dir: (r.d || '').split('|').filter(Boolean),
     cast: (r.ca || '').split('|').filter(Boolean),
     q: r.q || '', img: BASE + (r.im || ''), thumb: BASE + (r.th || r.im || ''), rank: r.rk || 0, shard: r.sh || '', lead: r.it || '', ho: r.ho || 0,
-    ord: r.ord || 0, pb: r.pb || 0, pq: r.pq || 0
+    ord: r.ord || 0, pb: r.pb || 0, pq: r.pq || 0, fo: r.fo || 0
   };
   o.hay = (o.t + ' ' + o.en + ' ' + o.area + ' ' + o.dir.join(' ') + ' ' + o.cast.join(' ') + ' ' + o.genres.join(' ')).toLowerCase();
   return o;
@@ -682,8 +682,15 @@ function clip(s, n) {
 function latestYear() { return Math.max(...DATA.map(d => +d.year || 0)); }
 function sortScore(a, b) { return b.sc - a.sc || b.votes - a.votes; }
 
-/* 年份倒序；同一年内先按源站列表顺序（ord 越大越靠前），再按评分 */
-function sortYear(a, b) { return (b.year || 0) - (a.year || 0) || ((b.ord || 0) - (a.ord || 0)) || b.sc - a.sc; }
+/* 年份倒序；同一年内先按源站列表顺序（ord 越大越靠前），再按评分
+   fo>0 表示「跟随源站第一页强制顺序」，fo 越小越靠前，优先于年份 */
+function sortYear(a, b) {
+  const fa = a.fo || 0, fb = b.fo || 0;
+  if (fa && fb) return fa - fb;
+  if (fa) return -1;
+  if (fb) return 1;
+  return (b.year || 0) - (a.year || 0) || ((b.ord || 0) - (a.ord || 0)) || b.sc - a.sc;
+}
 function scopeData() {
   if (cat === 'TOP250') return DATA.filter(d => d.rank > 0).sort((a, b) => a.rank - b.rank);
   if (cat === '年度') { const y = latestYear(); return DATA.filter(d => +d.year === y).sort(sortScore); }
