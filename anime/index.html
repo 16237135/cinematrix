@@ -1066,23 +1066,9 @@ function renderPanCards(el, id, names) {
   requestAnimationFrame(syncRailHeight);
 }
 
-/* 点开详情页只在后台静默准备，页面不做任何提示；用户点按钮时才弹窗 */
-const panAsking = {};
+/* 详情页只渲染按钮，不预转存；真正转存只在用户点「立即转存」时发生（避免浏览即占网盘空间） */
 function ensurePans(id, el, names) {
   renderPanCards(el, id, names);
-  if (panAsking[id]) return;
-  panAsking[id] = 1;
-  fetch(`${PAN_RELAY}/ensure?movie=${encodeURIComponent(id)}`, { cache: 'no-store', signal: AbortSignal.timeout(180000) })
-    .then(r => r.json())
-    .then(j => {
-      if (j && j.ok && j.pans) {
-        const st = {};
-        j.pans.forEach(p => { st[p.name || p[0]] = { url: (p.url || '').trim(), code: p.code || '' }; });
-        PAN_STATE[id] = st;
-      }
-    })
-    .catch(() => { })
-    .finally(() => { delete panAsking[id]; });
 }
 
 /* ── 等待弹窗：点「立即转存」时若还没准备好，就一边转存一边等，好了自动打开 ── */
@@ -1174,7 +1160,7 @@ function panWaiting(id, wantName, title, win) {
 
   const tick = async () => {
     try {
-      const j = await fetch(`${PAN_RELAY}/ensure?movie=${encodeURIComponent(id)}`, { cache: 'no-store' }).then(r => r.json());
+      const j = await fetch(`${PAN_RELAY}/ensure?movie=${encodeURIComponent(id)}`, { cache: 'no-store', signal: AbortSignal.timeout(200000) }).then(r => r.json());
       if (j && j.ok && done(j.pans)) return;
       if (j && !j.ok) { pmFail(j.msg || '转存失败'); return }
     } catch (e) { }
@@ -1187,7 +1173,13 @@ function pmFail(msg, win) {
   clearInterval(pmTimer);
   clearTimeout(pmPoll); clearInterval(pmStage);
   document.getElementById('pmHint').textContent = msg;
-  document.getElementById('pmSub').textContent = '线路暂时生成失败，可稍后重试';
+  const m = String(msg || '');
+  document.getElementById('pmSub').textContent =
+    /库里没有该条目|没有该条目的云藏/.test(m) ? '这部在源站没有收录，暂无网盘资源'
+      : /该片在源站没有/.test(m) ? '源站缺这条线路，换另一个网盘试试'
+        : /require login|请先登录/.test(m) ? '网盘登录已失效，稍后可重试'
+          : /封禁|受限/.test(m) ? '源站这个分享被限制，换另一个网盘试试'
+            : '线路暂时生成失败，可稍后重试';
   const go = document.getElementById('pmGo');
   go.style.display = 'inline-block';
   go.textContent = '关闭';
