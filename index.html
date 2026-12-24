@@ -336,8 +336,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   overflow-x:auto;scrollbar-width:none}
 .d-crew::-webkit-scrollbar{display:none}
 .crew-item{display:flex;align-items:center;gap:11px;flex:none}
-.crew-item img{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;
+.crew-item img,.crew-item .cph{width:46px;height:46px;border-radius:50%;flex:none;
   box-shadow:inset 0 0 0 1px rgba(244,240,230,.18),0 6px 16px -8px #000}
+.crew-item img{object-fit:cover}
+.crew-item .cph{display:flex;align-items:center;justify-content:center;font-style:normal;
+  font-size:16px;font-weight:700;color:#F7F2E7;letter-spacing:0;
+  background:linear-gradient(145deg,hsl(var(--h,32) 34% 30%),hsl(calc(var(--h,32) + 30) 30% 16%))}
 .crew-item .cn{font-size:13.5px;font-weight:600;color:var(--ink);letter-spacing:.02em;white-space:nowrap}
 .crew-item .cr{font-size:11px;color:var(--faint);margin-top:4px;white-space:nowrap;max-width:150px;
   overflow:hidden;text-overflow:ellipsis}
@@ -486,7 +490,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .d-poster{position:static}
   .d-crew{gap:16px;padding:16px 0 18px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .d-crew::-webkit-scrollbar{display:none}
-  .crew-item img{width:38px;height:38px}
+  .crew-item img,.crew-item .cph{width:38px;height:38px}
   .crew-item .cn{font-size:12px}
   .crew-item .cr{font-size:10px;max-width:96px}
   .d-poster img{width:100%;height:auto;aspect-ratio:2/3}
@@ -672,7 +676,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       </section>
     </div>
 
-    <div class="foot"><span>光影矩阵 CINEMATRIX · 影视下载</span><span>数据取自云藏 · 2026-12-19</span></div>
+    <div class="foot"><span>光影矩阵 CINEMATRIX · 影视下载</span><span>数据取自教父站 · 2026-12-24</span></div>
   </section>
 
   <!-- ===== 视图：详情 ===== -->
@@ -758,6 +762,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 
 <script src="assets/data/catalog.js"></script>
+<script src="assets/data/p640.js"></script>
 <script src="assets/data/annual.js"></script>
 <script src="assets/data/featured.js"></script>
 <script src="assets/data/backdrops.js"></script>
@@ -770,7 +775,21 @@ const RAW = window.CMX_CATALOG || [];
 const BASE = document.documentElement.getAttribute('data-base') || '';
 /* 海报走 Cloudflare R2（key = 文件名），避开 GitHub Pages 批量图片 503 限流 */
 const R2_POSTER = 'https://pub-d9add0ee2f1b41ff9e03ac5f3d30a432.r2.dev/';
-const posterUrl = im => (!im ? '' : R2_POSTER + String(im).split('/').pop());
+/* 细节海报：原图超过 640 宽的那批，走 R2 p640/ 下的 640 宽压缩版（详情页加载快一半） */
+const P640 = window.CMX_P640 || {};
+const posterUrl = im => {
+  if (!im) return '';
+  const n = String(im).split('/').pop();
+  const id = n.replace(/\.[a-z0-9]+$/i, '');
+  return R2_POSTER + (P640[id] ? 'p640/' : '') + n;
+};
+/* 列表用缩略图：R2 t/ 前缀下同名 260 宽 webp（约 20KB，首屏不再排队） */
+const thumbUrl = im => (!im ? '' : R2_POSTER + 't/' + String(im).split('/').pop().replace(/\.[a-z0-9]+$/i, '.webp'));
+/* 图片地址：本地相对路径补 BASE，绝对 URL（如 TMDB 头像）原样使用 */
+/* 演职员头像也走 R2：cast/<人物id>.jpg（不进 git，避免仓库膨胀）；R2 没传成功的由首字兜底 */
+const R2_CAST = R2_POSTER + 'cast/';
+const urlOf = v => (!v ? '' : (/^https?:/i.test(String(v)) ? String(v)
+  : (String(v).indexOf('assets/cast/') === 0 ? R2_CAST + String(v).split('/').pop() : BASE + String(v))));
 const DATA = RAW.map(r => {
   const o = {
     id: r.i, cat: r.c, t: r.t, en: r.e || '', year: r.y, sc: r.s, votes: r.v,
@@ -778,13 +797,15 @@ const DATA = RAW.map(r => {
     genres: (r.g || '').split('|').filter(Boolean),
     dir: (r.d || '').split('|').filter(Boolean),
     cast: (r.ca || '').split('|').filter(Boolean),
-    q: r.q || '', img: posterUrl(r.im), thumb: posterUrl(r.th || r.im), rank: r.rk || 0, shard: r.sh || '', lead: r.it || '', ho: r.ho || 0,
+    q: r.q || '', img: posterUrl(r.im), thumb: thumbUrl(r.th || r.im), rank: r.rk || 0, shard: r.sh || '', lead: r.it || '', ho: r.ho || 0,
     ord: r.ord || 0, pb: r.pb || 0, pq: r.pq || 0, fo: r.fo || 0
   };
   o.hay = (o.t + ' ' + o.en + ' ' + o.area + ' ' + o.dir.join(' ') + ' ' + o.cast.join(' ') + ' ' + o.genres.join(' ')).toLowerCase();
   return o;
 });
 const BYID = new Map(DATA.map(d => [d.id, d]));
+/* 数据同步日期（重建时手改这一处） */
+const SYNC = '12-24';
 /* 本地转存中转（开机运行 panrelay/relay.js）；连不上就退回原来的「打开链接」 */
 const PAN_RELAY = 'http://127.0.0.1:7801';
 
@@ -886,7 +907,7 @@ function cardHTML(d, i) {
     <article class="card" data-open="${d.id}">
       <div class="pic">
         <span class="sc">${scoreTxt(d)}</span>
-        <img src="${esc(d.thumb || d.img)}" alt="《${esc(d.t)}》海报" loading="lazy" onerror="this.style.opacity=0">
+        <img src="${esc(d.thumb || d.img)}" alt="《${esc(d.t)}》海报" loading="lazy" onerror="if(this.dataset.fb){this.style.opacity=0}else{this.dataset.fb=1;this.src='${esc(d.img)}'}">
       </div>
       <h3>${esc(d.t)}</h3>
       <p>${d.cat} · ${d.year || '—'}${d.min ? ' · ' + minTxt(d.min) : ''}</p>
@@ -994,11 +1015,11 @@ function render() {
     kw ? '搜索结果' : cat === '全部' ? '全部片库' : cat === 'TOP250' ? '豆瓣 TOP250' : cat === '年度' ? `${y} 年度榜单` : cat;
   document.getElementById('cnt').textContent =
     kw ? `“${kw}” · ${L.length} 部`
-      : cat === '全部' ? `${DATA.length} 部在库 · 12-19 同步 · 只收有豆瓣评分的`
+      : cat === '全部' ? `${DATA.length} 部在库 · ${SYNC} 同步 · 百度/夸克双网盘`
         : cat === 'TOP250' ? `${L.length} 部 · 按豆瓣排名`
           : cat === '年度' ? `${y} 年上映 · ${L.length} 部 · 按评分排`
             : `${L.length} 部 · 按年份从新到旧`;
-  document.getElementById('syncTxt').textContent = `今日在库 ${DATA.length} 部 · 12-19 同步`;
+  document.getElementById('syncTxt').textContent = `今日在库 ${DATA.length} 部 · ${SYNC} 同步`;
   document.getElementById('cueTxt').textContent = `${DATA.length} 部在库 · 下拉查看`;
 
   loadMore.classList.toggle('off', (isAnnual && ayData) || L.length <= shown);
@@ -1258,7 +1279,7 @@ function setHash(id) {
 /* 详情页底部两排推荐：第一排同分类 + 题材相近，第二排同分类随机；电影/剧集/动漫/综艺 互不串 */
 function recCard(x) {
   return `<div class="rec-card" data-open="${esc(x.id)}">
-      <div class="pic"><img src="${esc(x.img)}" alt="${esc(x.t)}" loading="lazy" onerror="this.style.visibility='hidden'">
+      <div class="pic"><img src="${esc(x.thumb || x.img)}" alt="${esc(x.t)}" loading="lazy" onerror="if(this.dataset.fb){this.style.visibility='hidden'}else{this.dataset.fb=1;this.src='${esc(x.img)}'}">
         <em class="sc">${esc(scoreTxt(x))}</em></div>
       <div class="tt">${esc(x.t)}</div>
     </div>`;
@@ -1312,7 +1333,7 @@ function openDetail(id, viaRoute) {
   document.getElementById('dmeta').textContent =
     [d.year || '—', d.area, minTxt(d.min), d.cat].filter(Boolean).join(' · ');
   document.getElementById('dscore').textContent = scoreTxt(d);
-  document.getElementById('dlead').textContent = d.lead || '暂无简介。';
+  document.getElementById('dlead').textContent = d.lead || '';
   document.getElementById('dlead').dataset.lead = document.getElementById('dlead').textContent;
   clampLead();
   document.getElementById('dvotes').textContent = votesTxt(d.votes);
@@ -1335,7 +1356,7 @@ function openDetail(id, viaRoute) {
     const cleanRole = s => String(s || '').replace(/[\s·,]*[A-Za-z][A-Za-z0-9 .,'’\-:&!?()]*$/, '').trim() || '演员';
     const one = (p, isDir) => `
       <div class="crew-item">
-        ${p.av ? `<img src="${esc(BASE + p.av)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}
+        ${p.av ? `<img src="${esc(urlOf(p.av))}" alt="" loading="lazy" data-n="${esc((p.n || '?').slice(0, 1))}" onerror="var i=document.createElement('i');i.className='cph';i.textContent=this.getAttribute('data-n')||'?';this.replaceWith(i)">` : `<i class="cph">${esc((p.n || '?').slice(0, 1))}</i>`}
         <div>
           <div class="cn">${esc(p.n)}${isDir ? '<span class="tag">导演</span>' : ''}</div>
           <div class="cr">${esc(isDir ? '导演' : cleanRole(p.r))}</div>
@@ -1368,6 +1389,9 @@ function openDetail(id, viaRoute) {
       const pl = document.getElementById('dlead');
       pl.textContent = rec.intro.replace(/\r/g, '');
       pl.dataset.lead = pl.textContent;
+    } else {
+      const pl = document.getElementById('dlead');
+      if (!pl.textContent.trim()) { pl.textContent = '暂无简介。'; pl.dataset.lead = pl.textContent; }
     }
     clampLead();
 
@@ -1392,7 +1416,7 @@ function openDetail(id, viaRoute) {
       document.querySelector('.d-body').classList.add('has-rail');
       const rawNm = (rec.quoteUser && rec.quoteUser !== '豆瓣网友') ? rec.quoteUser : '';
       const nm = rawNm || '豆瓣网友';
-      const av = rec.quoteAv ? `<img class="qv" src="${esc(BASE + rec.quoteAv)}" alt="" onerror="this.style.visibility='hidden'">`
+      const av = rec.quoteAv ? `<img class="qv" src="${esc(urlOf(rec.quoteAv))}" alt="" onerror="this.style.visibility='hidden'">`
         : `<i class="av" style="--h:${(String(nm).length * 37) % 360}">${esc(String(nm).slice(0, 1))}</i>`;
       el.innerHTML = `<div class="qt">“${esc(rec.quote)}”</div>
         <span class="byline">${av}<b id="dqName">${esc(nm)}</b><s>·</s><em>${rec.quoteVote ? rec.quoteVote + ' 人有用' : '豆瓣短评'}</em></span>`;
@@ -1535,7 +1559,7 @@ function pickHero() {
   const quote = qOk ? rawQ.slice(0, 90) : '';
   const hn = (hq && hq.u) || (f && f.u) || '豆瓣网友';
   const qTag = (hq && hq.from === 'tagline') ? '官方标语' : '豆瓣高分短评';
-  const hav = f && f.av ? `<img class="qv" src="${esc(BASE + f.av)}" alt="" onerror="this.style.visibility='hidden'">` : avatar(hn);
+  const hav = f && f.av ? `<img class="qv" src="${esc(urlOf(f.av))}" alt="" onerror="this.style.visibility='hidden'">` : avatar(hn);
   document.getElementById('hQuote').innerHTML = quote
     ? (qTag === '官方标语'
       ? `“${esc(quote)}”<span class="byline"><em>官方标语</em><s>·</s><b>OFFICIAL TAGLINE</b></span>`
@@ -1557,7 +1581,7 @@ function pickHero() {
   const dirTxt = (d.dir || []).slice(0, 2).join(' · ');
   const castTxt = (d.cast || []).slice(0, 3).join(' · ');
   const one = (p, isDir) => `<div class="hcrew">
-      <div class="hav">${p.av ? `<img src="${esc(BASE + p.av)}" alt="" loading="lazy" onerror="this.remove()">` : esc((p.n || '?').slice(0, 1))}</div>
+      <div class="hav">${p.av ? `<img src="${esc(urlOf(p.av))}" alt="" loading="lazy" data-n="${esc((p.n || '?').slice(0, 1))}" onerror="this.parentNode.textContent=this.getAttribute('data-n')||'?'">` : esc((p.n || '?').slice(0, 1))}</div>
       <div class="cnwrap"><div class="cn"><i>${esc(p.n)}</i>${isDir ? '<span class="tag">导演</span>' : ''}</div>
         <div class="cr">${esc(isDir ? '导演' : (/[\u4e00-\u9fa5]/.test(p.r || '') ? p.r : '演员'))}</div></div>
     </div>`;
