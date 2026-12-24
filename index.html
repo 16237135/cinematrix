@@ -761,12 +761,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 </div>
 
 
-<script src="assets/data/catalog.js"></script>
-<script src="assets/data/p640.js"></script>
-<script src="assets/data/annual.js"></script>
-<script src="assets/data/featured.js"></script>
-<script src="assets/data/backdrops.js"></script>
-<script src="assets/data/hero_quotes.js"></script>
+<script src="assets/data/catalog.js?v=20261225a"></script>
+<script src="assets/data/p640.js?v=20261225a"></script>
+<script src="assets/data/annual.js?v=20261225a"></script>
+<script src="assets/data/featured.js?v=20261225a"></script>
+<script src="assets/data/backdrops.js?v=20261225a"></script>
+<script src="assets/data/hero_quotes.js?v=20261225a"></script>
 <script src="assets/data/hero_creds.js"></script>
 <script>
 /* ── 数据层：catalog.js（全库索引）+ featured.js（首屏候选）+ items/*.js（详情分片） ── */
@@ -1240,7 +1240,7 @@ function ensureShard(name, cb) {
   (shardWait[name] = shardWait[name] || []).push(cb);
   if (shardWait[name].length > 1) return;
   const s = document.createElement('script');
-  s.src = BASE + `assets/data/items/${name}.js`;
+  s.src = BASE + `assets/data/items/${name}.js?v=20261225a`;
   s.onload = () => {
     const all = (window.CMX_SHARD && window.CMX_SHARD[name]) || {};
     (shardWait[name] || []).forEach(fn => { try { fn(all) } catch (e) { } });
@@ -1259,7 +1259,7 @@ function ensureCreds(name, cb) {
   if (credWait[name]) { credWait[name].push(cb); return }
   credWait[name] = [cb];
   const s = document.createElement('script');
-  s.src = BASE + `assets/data/creds/${name}.js`;
+  s.src = BASE + `assets/data/creds/${name}.js?v=20261225a`;
   const flush = map => { const q = credWait[name] || []; credWait[name] = null; q.forEach(f => { try { f(map) } catch (e) { } }); };
   s.onload = () => flush(window.CMX_CREDS[name] || {});
   s.onerror = () => flush(null);
