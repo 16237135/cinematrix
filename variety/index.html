@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="../assets/fonts/misans/misans.css">
+<link rel="stylesheet" href="assets/fonts/misans/misans.css">
 <link rel="preconnect" href="https://pub-d9add0ee2f1b41ff9e03ac5f3d30a432.r2.dev" crossorigin>
 <script>/* 二次访问秒出首屏剧照：先把上次那部的低清小图（约 13KB）以最高优先级拉起来，主逻辑起来后再替换 */
 try{var _ch=localStorage.getItem('cmx_hero');if(_ch){var _cl=document.createElement('link');_cl.rel='preload';_cl.as='image';_cl.fetchPriority='high';_cl.href='https://pub-d9add0ee2f1b41ff9e03ac5f3d30a432.r2.dev/bd2lq/'+_ch+'.jpg';document.head.appendChild(_cl);}}catch(e){}</script>
@@ -771,6 +771,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <script src="../assets/data/backdrops.js?v=20261225b"></script>
 <script src="../assets/data/hero_quotes.js?v=20261225b"></script>
 <script src="../assets/data/hero_creds.js"></script>
+<script src="../assets/data/nodown.js"></script>
 <script>
 /* ── 数据层：catalog.js（全库索引）+ featured.js（首屏候选）+ items/*.js（详情分片） ── */
 const RAW = window.CMX_CATALOG || [];
@@ -1081,11 +1082,12 @@ function renderPanCards(el, id, names) {
   el.classList.toggle('single', list.length === 1);
   const row = document.getElementById('drow');
   if (row) row.classList.toggle('two', list.length === 1);
+  const off = panDown(id);
   el.innerHTML = list.map(name => `
-      <div class="dl-card">
+      <div class="dl-card${off ? ' off' : ''}">
         <div class="top"><s>${esc(panIcon(name))}</s>${esc(name)}</div>
-        <div class="spec">${esc(spec)}</div>
-        <div class="foot"><button class="open" data-pan-go="${esc(id)}" data-pan-name="${esc(name)}">立即转存</button></div>
+        <div class="spec">${esc(off ? '源站暂无可用线路' : spec)}</div>
+        <div class="foot"><button class="open${off ? ' off' : ''}" ${off ? 'data-pan-off="1"' : `data-pan-go="${esc(id)}" data-pan-name="${esc(name)}"`}>${off ? '暂无线路' : '立即转存'}</button></div>
       </div>`).join('');
   requestAnimationFrame(syncRailHeight);
 }
@@ -1093,6 +1095,12 @@ function renderPanCards(el, id, names) {
 /* 详情页只渲染按钮，不预转存；真正转存只在用户点「立即转存」时发生（避免浏览即占网盘空间） */
 function ensurePans(id, el, names) {
   renderPanCards(el, id, names);
+}
+/* 源站无可用线路（扫描层判定，72 小时内有效）：按钮直接标灰，不让用户白等 */
+function panDown(id) {
+  const m = window.CMX_NODOWN || {};
+  const t = m[String(id)];
+  return !!(t && Date.now() - t < 72 * 3600 * 1000);
 }
 
 /* ── 等待弹窗：点「立即转存」时若还没准备好，就一边转存一边等，好了自动打开 ── */
@@ -1173,20 +1181,34 @@ function panWaiting(id, wantName, title, win) {
   pmStage = setInterval(st, 700);
 
   const done = pans => {
-    const one = (pans || []).find(p => (p.name || p[0]) === wantName) || (pans || [])[0];
+    const hit = (pans || []).find(p => (p.name || p[0]) === wantName);
+    const one = hit || (pans || [])[0];
     if (!one) return false;
     const url = ((one.url ?? one[1]) || '').trim();
     if (!url) return false;
     const code = one.code ?? one[2] ?? '';
+    const nm = one.name || one[0];
+    if (!hit && nm) toast(`${wantName}这条线路暂时不可用，已改用${nm}`);
     (PAN_STATE[id] = PAN_STATE[id] || {})[wantName] = { url, code };
     return finish(url, code);
   };
 
+  let retried = 0;
   const tick = async () => {
     try {
       const j = await fetch(`${PAN_RELAY}/ensure?movie=${encodeURIComponent(id)}`, { cache: 'no-store', signal: AbortSignal.timeout(200000) }).then(r => r.json());
       if (j && j.ok && done(j.pans)) return;
-      if (j && !j.ok) { pmFail(j.msg || '转存失败'); return }
+      if (j && !j.ok) {
+        // 源站线路失效：不把「失败」甩给用户，自动补链重试（最多 2 次）
+        if (j.retry && retried < 2) {
+          retried++;
+          const sub = document.getElementById('pmSub');
+          if (sub) sub.textContent = '这条线路失效了，正在自动补链并重新转存…（第 ' + retried + ' 次重试）';
+          pmPoll = setTimeout(tick, 2500);
+          return;
+        }
+        pmFail(j.msg || '转存失败'); return;
+      }
     } catch (e) { }
     if (document.getElementById('pmodal').classList.contains('on')) pmPoll = setTimeout(tick, 1200);
   };
@@ -1200,10 +1222,11 @@ function pmFail(msg, win) {
   const m = String(msg || '');
   document.getElementById('pmSub').textContent =
     /库里没有该条目|没有该条目的云藏/.test(m) ? '这部在源站没有收录，暂无网盘资源'
-      : /该片在源站没有/.test(m) ? '源站缺这条线路，换另一个网盘试试'
-        : /require login|请先登录/.test(m) ? '网盘登录已失效，稍后可重试'
-          : /封禁|受限/.test(m) ? '源站这个分享被限制，换另一个网盘试试'
-            : '线路暂时生成失败，可稍后重试';
+      : /线路已全部失效|已全部失效|srcdown/.test(m) ? '源站的这条线路也被删了，换另一个网盘试试（已自动补链）'
+        : /该片在源站没有/.test(m) ? '源站缺这条线路，换另一个网盘试试'
+          : /require login|请先登录/.test(m) ? '网盘登录已失效，稍后可重试'
+            : /封禁|受限/.test(m) ? '源站这个分享被限制，换另一个网盘试试'
+              : '线路暂时生成失败，可稍后重试';
   const go = document.getElementById('pmGo');
   go.style.display = 'inline-block';
   go.textContent = '关闭';
@@ -1219,6 +1242,10 @@ document.addEventListener('click', e => {
     const id = w.dataset.panGo, name = w.dataset.panName || '';
     const d = BYID.get(id) || {};
     panWaiting(id, name, d.t, null);   // 先弹窗，绝不提前开空白页
+    return;
+  }
+  if (e.target.closest('[data-pan-off]')) {
+    toast('这部片源站暂时没有可用线路，我们每小时会自动重试');
     return;
   }
   const p = e.target.closest('[data-pan-url]');
